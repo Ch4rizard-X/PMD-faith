@@ -55,8 +55,14 @@ static func talk(sp: String, id: int, partner := false) -> String:
 	var tbl: Dictionary = _talk.get("partner" if partner else "mon", {})
 	var arr: Array = tbl.get(sp, tbl.get(sp.substr(0, 4), []))
 	if id < 0 or id >= arr.size():
-		return ""
-	return str(arr[id])
+		return "" if not partner else talk(sp, id, false)
+	var line := str(arr[id])
+	# Red only has partner lines for its ten starters; the ROM fills every other species with a placeholder
+	# ("__partner_conversion_013_04"). Red never reaches those (its partner is always a starter), but the
+	# remake's partner can be anyone, so use the species' own line instead.
+	if partner and line.get_slice(": ", 1).strip_edges().begins_with("__"):
+		return talk(sp, id, false)
+	return line
 
 static func talk_special(key: String, id: int) -> String:
 	data()

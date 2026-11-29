@@ -3,6 +3,11 @@
 Patch notes for every version of the engine, newest first. Version numbers match the Android builds.
 Everything listed here is code; the game's graphics, music and data are built from your own ROMs (see [SETUP.md](SETUP.md)).
 
+## v0.8.44 (29 Nov 2026)
+
+- **Setup fixed for new installs ("failed steps: extra"):** the setup downloads the pret/pmd-red decompilation and always took its newest version. On 24 Nov 2026 pret/pmd-red moved the ground object table from an assembly file into C, so a fresh setup stopped at the "extra" step. The setup now downloads the exact pmd-red version the build scripts were written for. A setup that already has the newer download switches back to that version by itself.
+- **Partner level-up line:** a partner that isn't one of Red's ten starters said "__partner_conversion_013_04" when it leveled up. The ROM only has partner lines for the ten starters and fills every other species' slot with that placeholder. Red never shows those slots, because its partner is always a starter. Other partners now say their species' own line ("I leveled! Yay!").
+
 ## v0.8.43 (22 Nov 2026)
 
 - **New APK needed (updater revision 2):** v0.8.40 added a new script class, which an installed app can't pick up from a patch, so the in-game updater has had nothing newer than v0.8.39 to offer. Install the v0.8.43 APK; later versions come through the updater again. Older APKs skip the new patches instead of loading code they can't run.

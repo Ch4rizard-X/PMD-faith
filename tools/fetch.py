@@ -38,6 +38,13 @@ REPOS = {
 # (files already there are kept)
 MARK = {"SpriteCollab": "ok unown\n"}
 
+## Repositories held at the commit the build scripts were written against. pret/pmd-red keeps moving tables
+## between its .s and .c files (24 Nov 2026: gGroundObjectTypes went to src/data/ground/ground_object_data.h),
+## which breaks the scripts that read them; move a pin forward only after a full build passes on the new commit.
+PIN = {"pmd-red": "ce5a84a02e9bc5101977908da470fa85fc59e5ff"}
+for _n, _c in PIN.items():
+    MARK[_n] = "ok %s\n" % _c
+
 
 ABOUT = {
     "pmd-red": "the Red Rescue Team decompilation (code and data layout)",
@@ -111,7 +118,7 @@ def fetch_repo_http(name, url, sparse, dst, mark):
     else:
         if os.path.isdir(dst):
             shutil.rmtree(dst)
-        http_fetch.archive(owner, repo, dst, sparse, label=name)
+        http_fetch.archive(owner, repo, dst, sparse, ref=PIN.get(name, "HEAD"), label=name)
     open(mark, "w").write(MARK.get(name, "ok\n"))
     print(f"{name}: done ({_folder_mb(dst):.0f} MB)", flush=True)
 
@@ -131,6 +138,12 @@ def fetch_repo(name, url, sparse):
     if os.path.isdir(os.path.join(dst, ".git")):    # an earlier download that may have stopped part-way: repair it
         print(f"{name}: checking an earlier download and fetching what's missing", flush=True)
         try:
+            if name in PIN:                        # (also moves a download of another commit to the pinned one)
+                git("fetch", "--progress", "--depth", "1", "origin", PIN[name], cwd=dst, watch=dst, label=name)
+                git("checkout", "-f", PIN[name], cwd=dst, watch=dst, label=name)
+                open(mark, "w").write(MARK[name])
+                print(f"{name}: done ({_folder_mb(dst):.0f} MB)", flush=True)
+                return
             if sparse:
                 git("sparse-checkout", "set", "--no-cone", *sparse, cwd=dst, watch=dst, label=name)
             git("checkout", "-f", "HEAD", cwd=dst, watch=dst, label=name)
@@ -147,7 +160,13 @@ def fetch_repo(name, url, sparse):
         shutil.rmtree(dst, onerror=_rw)
     os.makedirs(EXT, exist_ok=True)
     print(f"Downloading {name}: {ABOUT.get(name, url)}", flush=True)
-    if sparse:
+    if name in PIN:                                # one commit: fetched by its id (GitHub allows that)
+        os.makedirs(dst)
+        git("init", "-q", cwd=dst)
+        git("remote", "add", "origin", url, cwd=dst)
+        git("fetch", "--progress", "--depth", "1", "origin", PIN[name], cwd=dst, watch=dst, label=name)
+        git("checkout", "-f", PIN[name], cwd=dst, watch=dst, label=name)
+    elif sparse:
         git("clone", "--progress", "--depth", "1", "--filter=blob:none", "--sparse", url, dst, watch=dst, label=name)
         git("sparse-checkout", "set", "--no-cone", *sparse, cwd=dst, watch=dst, label=name)
     else:
