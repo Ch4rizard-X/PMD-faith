@@ -6,6 +6,7 @@ Everything listed here is code; the game's graphics, music and data are built fr
 ## v0.8.45 (1 Dec 2026)
 
 - **Everything from Explorers Remixed has been removed.** Its ROM is no longer used or asked for, and nothing in the game comes from it anymore: dungeons, items, abilities, move numbers, move animations, Move Growth and the Swap Shop now come from vanilla Explorers of Sky, Rescue Team DX or the remake's own code. The notes below list each part.
+- README: the numbers table counts the hidden abilities (257 abilities) and 908 exclusive items, and the feature list describes the abilities.
 - Removed Wyrmweave, a made-up Remixed ability no Pokémon has anymore.
 - **Fix: Triage and Prankster now work on healing moves.** Their "used twice for one PP" rule only reached moves with side effects, so Recover, Roost, Synthesis and the other healing moves healed once. Now they heal twice. Prankster follows Gates to Infinity (status moves work twice) and Rescue Team DX (no effect on Dark types), as before.
 - **The Explorers Remixed ROM is no longer needed.** Setup asks for Red Rescue Team and, optionally, the normal Explorers of Sky ROM, and nothing else. This covers MD-Recomp's first-launch screen, the Windows setup script (SETUP_STEP2) and build_config.json. An older build_config.json that still names a Remixed ROM keeps working; that line is ignored. Everything the game took from Remixed now comes from vanilla Explorers of Sky, Rescue Team DX or the remake's own code.

@@ -14,15 +14,16 @@ The game logic is ported from the community decompilation of the original game, 
 |---|---|---|
 | Species | 386 | 981 + 57 Mega/Primal forms |
 | Moves | 430 | 737 |
-| Abilities | 76 | 170 |
+| Abilities | 76 | 257 (with hidden abilities) |
 | IQ skills | 23 | 62 |
-| Items | 240 | 1,428 (909 exclusive items) |
+| Items | 240 | 1,428 (908 exclusive items) |
 | Dungeons | 64 | 150 (86 from *Explorers of Sky*; a dungeon in several parts counts once) |
 
 Added or changed, among them:
 
 - **Content from *Explorers of Sky*:** dungeons, items, exclusive items, treasure boxes, abilities, IQ skills, move animations, music, an extra world map. Dungeons in several parts are played in one trip as in *Explorers of Sky* (Steam Cave, Upper Steam Cave, Steam Cave Peak ...). Recruiting works in the *Explorers of Sky* dungeons too (boss floors once the dungeon is cleared).
 - **Vanilla or anything in between:** every part of the game can be Red Rescue Team's own or the added content, one by one (Pokémon, dungeons, abilities, move data, move animations, IQ skills, items, Move Growth, Swap Shop, Mega Evolution, Fairy type, remake rules, remake items, Friend Bow), with a Vanilla Red preset. With everything on Red's, a full play-through from the start to the credits was checked floor by floor and Pokémon by Pokémon against *Red Rescue Team*'s own dungeon tables. With Red's move animations on, moves play *Red Rescue Team*'s own effects and sounds.
+- **Abilities:** Pokémon from *Explorers of Sky* have its abilities, later ones their main-series abilities, plus their hidden abilities. A Pokémon with three to choose from gets two of them at random.
 - **Move Growth** from *Rescue Team DX*: damaging moves grow with use (up to Lv 25: more power, PP and accuracy). Optional.
 - **Hard mode:** a planned level curve through the story (ending with Rayquaza at Lv 70), a post-game from Lv 70 to 100, more wild Pokémon per floor. Normal or Hard, switchable any time.
 - **From *Rescue Team DX*:** Empowerment Seed (Awakened state with Mega Evolution), shiny Pokémon (including shiny hunting for legendaries), temporary recruits.
