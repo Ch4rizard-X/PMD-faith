@@ -1,15 +1,13 @@
-"""moves.json (move name -> how to play its animation) -> tmp/eos/moveanim."""
+"""moves.json (move name -> how to play its animation, from vanilla Explorers of Sky overlay 10) -> tmp/eos/moveanim."""
 import json, os
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from tables import MOVEANIM, T_EOS, common, _EOS, _RX
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'eos'))
-from extract import strings
-from tables import vanilla, remixed, SHEETS
-vM,vE,vS=vanilla(); rM,rE,rS=remixed()
-V=common.load_json(os.path.join(T_EOS,'strings_e.json')); R=strings(_RX,'replace')
+from tables import MOVEANIM, T_EOS, common, _EOS
+from tables import vanilla, SHEETS
+vM,vE,vS=vanilla()
+V=common.load_json(os.path.join(T_EOS,'strings_e.json'))
 MOVE_BASE=8173; NMOVES=559
-V_MON=8734; R_MON=18451
+V_MON=8734
 POINT={0:'head',1:'left_hand',2:'right_hand',3:'center',-1:'none'}
 MON_ANIM=['Walk','Attack','Kick','Shoot','Strike','Sleep','Hurt','Idle','Swing','Double','Hop','Charge','Rotate']
 def monanim(a):
@@ -19,9 +17,6 @@ def px_per_frame(sp): return {1:2,2:3}.get(sp,6)
 BAD={'$$$','[M:D1]','','NonRelearnable','??????????'}
 ALT_V={'weather':{'sunny':543,'sandstorm':546,'rain':545,'hail':544,'snow':544},
        'charging':{8:547,60:548,75:549,100:550,151:551,153:552,156:553,205:554,348:555,477:560},
-       'curse_ghost':556,'snore_awake':557,'sleeptalk_awake':558}
-ALT_R={'weather':{'sunny':570,'sandstorm':574,'rain':573,'hail':571,'snow':571},
-       'charging':{8:563,60:548,75:564,100:565,151:566,153:572,156:568,205:569,348:555,477:560},
        'curse_ghost':556,'snore_awake':557,'sleeptalk_awake':558}
 
 def steps_for(m,E,move_id):
@@ -77,21 +72,9 @@ def entry(mid,M,E,S,src,monbase,names,ALT):
     if sp: d['per_species_overrides']=sp
     return d
 moves={}; unresolved=[]
-rx_names={}
-for mid in range(1,NMOVES):
-    nm=R[MOVE_BASE+mid]
-    if nm in BAD: continue
-    key=nm if nm not in moves else f'{nm} #{mid}'
-    e=entry(mid,rM,rE,rS,'remixed',R_MON,R,ALT_R)
-    vid=[i for i in range(1,NMOVES) if V[MOVE_BASE+i]==nm]
-    if vid: e['vanilla_move_id']=vid[0]
-    else: e['remixed_only']=True
-    moves[key]=e; rx_names[nm]=mid
 for mid in range(1,NMOVES):
     nm=V[MOVE_BASE+mid]
-    if nm in BAD or nm in rx_names: continue
-    e=entry(mid,vM,vE,vS,'vanilla',V_MON,V,ALT_V)
-    e['note']='Not present (by name) in Explorers Remixed; vanilla EoS animation data.'
-    moves[nm if nm not in moves else f'{nm} (vanilla)']=e
+    if nm in BAD: continue
+    moves[nm if nm not in moves else f'{nm} #{mid}']=entry(mid,vM,vE,vS,'vanilla',V_MON,V,ALT_V)
 json.dump(moves,open(os.path.join(MOVEANIM,'moves.json'),'w'),indent=1,ensure_ascii=False)
-print(len(moves),'moves;', sum(1 for v in moves.values() if v['src']=='vanilla'),'vanilla-only;',sum(1 for v in moves.values() if v.get('remixed_only')),'remixed-only')
+print(len(moves),'moves (vanilla Explorers of Sky)')

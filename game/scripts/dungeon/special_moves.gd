@@ -277,7 +277,7 @@ static func after_hit(d, m: Mon, t: Mon, nm: String) -> void:
 				return
 			if AI.ability_is(t, "sticky hold"):
 				return
-			if t.held == "alertspecs":
+			if Combat.holds(t, "alertspecs"):
 				d._msg("%s was protected by its Specs!" % d._nm(t))
 			elif m.held != "":
 				d._msg("%s has an item already!" % d._nm(m))
@@ -331,6 +331,7 @@ static func warp(d, t: Mon, near_stairs := false) -> void:
 	if q.x < 0:
 		q = d._random_floor_tile()
 	move_to(d, t, q)
+	t.set_meta("arrived_turn", fs.turn)              # Stakeout
 
 static func move_to(d, t: Mon, q: Vector2i) -> void:
 	var old: Vector2i = t.pos
@@ -500,3 +501,79 @@ static func _rebuild_terrain(d) -> void:
 	if d.has_method("_redraw_terrain"):
 		d._redraw_terrain()
 	_redraw(d)
+
+## Moves whose power depends on the target (main-series rules on Red's scale, about the main-series power / 5).
+##   Gyro Ball: the faster the target is than the user, the stronger (5 slower / 10 same / 20 / 30).
+##   Grass Knot: by the target's main-series weight (scripts/core/weights.gd): 4 / 8 / 12 / 16 / 20 / 24.
+##   Crush Grip: 24 x the target's HP fraction (at least 1).
+static func variable_power(m: Mon, t: Mon, move_name: String, mv: Dictionary) -> Dictionary:
+	var p := -1
+	match move_name:
+		"Gyro Ball":
+			var diff := TurnRules.speed_stage(t) - TurnRules.speed_stage(m)
+			p = 5 if diff < 0 else ([10, 20, 30][mini(diff, 2)])
+		"Grass Knot":
+			var hg := int(load("res://scripts/core/weights.gd").HG.get(t.sp.substr(0, 4), 0))
+			p = 4 if hg < 100 else 8 if hg < 250 else 12 if hg < 500 else 16 if hg < 1000 else 20 if hg < 2000 else 24
+		"Crush Grip":
+			p = maxi(1, int(24.0 * t.hp / maxi(1, t.max_hp)))
+		"Fling":                                  # the held item, kept: throwing items 12, anything else 6
+			p = 12 if bool(DB.items.get(m.held, {}).get("throwable", false)) else 6
+		"Natural Gift":                           # the held Berry (kept) gives type and power
+			var g = NATURAL_GIFT.get(m.held.to_lower().replace(" ", "").replace("_", ""))
+			if g != null:
+				var o2 := mv.duplicate()
+				o2.t = str(g[0])
+				o2.p = int(g[1])
+				o2.c = "S" if str(g[0]) in SPECIAL_TYPES else "P"
+				return o2
+	if p < 0:
+		return mv
+	var o := mv.duplicate()
+	o.p = p
+	return o
+
+## Fling / Natural Gift need a held item (Natural Gift: a Berry). Returns the failure message or "".
+static func needs_item(m: Mon, move_name: String) -> String:
+	if move_name == "Fling" and m.held == "":
+		return "%s has nothing to fling!"
+	if move_name == "Natural Gift" and NATURAL_GIFT.get(m.held.to_lower().replace(" ", "").replace("_", "")) == null:
+		return "%s isn't holding a Berry!"
+	return ""
+
+## Red's split: these types are special.
+const SPECIAL_TYPES := ["Fire", "Water", "Grass", "Electric", "Ice", "Psychic", "Dragon", "Dark"]
+
+## Natural Gift by held Berry: main-series type and power (PokeAPI berries.csv) / 5.
+const NATURAL_GIFT := {
+	"aguavberry": ["Dragon", 12], "apicotberry": ["Ground", 16], "aspearberry": ["Ice", 12], "babiriberry": ["Steel", 12], "belueberry": ["Electric", 16],
+	"blukberry": ["Fire", 14], "chartiberry": ["Rock", 12], "cheriberry": ["Fire", 12], "chestoberry": ["Water", 12], "chilanberry": ["Normal", 12],
+	"chopleberry": ["Fighting", 12], "cobaberry": ["Flying", 12], "colburberry": ["Dark", 12], "cornnberry": ["Bug", 14], "custapberry": ["Ghost", 16],
+	"durinberry": ["Water", 16], "enigmaberry": ["Bug", 16], "figyberry": ["Bug", 12], "ganlonberry": ["Ice", 16], "grepaberry": ["Flying", 14],
+	"habanberry": ["Dragon", 12], "hondewberry": ["Ground", 14], "iapapaberry": ["Dark", 12], "jabocaberry": ["Dragon", 16], "kasibberry": ["Ghost", 12],
+	"kebiaberry": ["Poison", 12], "keeberry": ["Fairy", 20], "kelpsyberry": ["Fighting", 14], "lansatberry": ["Flying", 16], "leppaberry": ["Fighting", 12],
+	"liechiberry": ["Grass", 16], "lumberry": ["Flying", 12], "magoberry": ["Ghost", 12], "magostberry": ["Rock", 14], "marangaberry": ["Dark", 20],
+	"micleberry": ["Rock", 16], "nanabberry": ["Water", 14], "nomelberry": ["Dragon", 14], "occaberry": ["Fire", 12], "oranberry": ["Poison", 12],
+	"pamtreberry": ["Steel", 14], "passhoberry": ["Water", 12], "payapaberry": ["Psychic", 12], "pechaberry": ["Electric", 12], "persimberry": ["Ground", 12],
+	"petayaberry": ["Poison", 16], "pinapberry": ["Grass", 14], "pomegberry": ["Ice", 14], "qualotberry": ["Poison", 14], "rabutaberry": ["Ghost", 14],
+	"rawstberry": ["Grass", 12], "razzberry": ["Steel", 12], "rindoberry": ["Grass", 12], "rowapberry": ["Dark", 16], "salacberry": ["Fighting", 16],
+	"shucaberry": ["Ground", 12], "sitrusberry": ["Psychic", 12], "spelonberry": ["Dark", 14], "starfberry": ["Psychic", 16], "tamatoberry": ["Psychic", 14],
+	"tangaberry": ["Bug", 12], "wacanberry": ["Electric", 12], "watmelberry": ["Fire", 16], "wepearberry": ["Electric", 14], "wikiberry": ["Rock", 12],
+	"yacheberry": ["Ice", 12],
+}
+
+## Metal Burst (the remake's version): right after being hit, strikes the Pokémon that last damaged it for 1.5x the
+## damage it took. Fails if nothing hit it since its last turn.
+static func metal_burst(d, m: Mon) -> bool:
+	var fs: FloorState = d.fs
+	var who: Mon = AI._mon_by_uid(fs, int(m.get_meta("last_hit_by", -1)))
+	if who == null or who.hp <= 0 or int(m.get_meta("last_hit_turn", -99)) < fs.turn - 1:
+		d._msg("But it failed!")
+		return false
+	var dmg := maxi(1, int(int(m.get_meta("last_dmg", 0)) * 1.5))
+	d._msg("%s retaliated with Metal Burst!" % d._nm(m))
+	d._hurt(who, dmg, m, true)
+	d._msg("%s took [color=#ffdc4a]%d[/color] damage!" % [d._nm(who), dmg])
+	if who.hp <= 0:
+		await d.faint(who, m)
+	return true

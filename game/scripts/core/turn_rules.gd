@@ -290,9 +290,11 @@ static func belly_loss(m: Mon, linked_moves_used := 0) -> float:
 		i -= 1
 	if AI.holds(m, "diet_ribbon") or AI.holds(m, "Diet Ribbon"):
 		i += 1
-	if AI.holds(m, "heal_ribbon") or AI.holds(m, "Heal Ribbon"):
+	if (AI.holds(m, "heal_ribbon") or AI.holds(m, "Heal Ribbon")) and not AI.ability_is(m, "klutz"):
+		i += 1                                    # Klutz: no Belly cost
+	if (AI.holds(m, "munch_belt") or AI.holds(m, "Munch Belt")) and not AI.ability_is(m, "klutz"):
 		i += 1
-	if AI.holds(m, "munch_belt") or AI.holds(m, "Munch Belt"):
+	if AI.ability_is(m, "gluttony"):              # EoS: Gluttony empties the Belly faster
 		i += 1
 	i = clampi(i, 0, BELLY_GO_DOWN_VALUES.size() - 1)
 	var loss: float = BELLY_BASE_DECREMENT * float(BELLY_GO_DOWN_VALUES[i])
@@ -403,13 +405,13 @@ static func tick_status(m: Mon, fs: FloorState) -> Array[String]:
 		elif fs.weather == "hail" and not AI.is_type(m, "Ice") and not AI.ability_is(m, "ice body") and not AI.ability_is(m, "snow cloak"):
 			_hurt(m, HAIL_SANDSTORM_DMG)
 			out.append("%s is buffeted by the hail!" % n)
-		elif fs.weather == "sandstorm" and not (AI.is_type(m, "Ground") or AI.is_type(m, "Rock") or AI.is_type(m, "Steel") or AI.ability_is(m, "sand rush") or AI.ability_is(m, "sand veil")):
+		elif fs.weather == "sandstorm" and not (AI.is_type(m, "Ground") or AI.is_type(m, "Rock") or AI.is_type(m, "Steel") or AI.ability_is(m, "sand rush") or AI.ability_is(m, "sand veil") or AI.ability_is(m, "sand force")):   # DX: Sand Force too
 			_hurt(m, HAIL_SANDSTORM_DMG)
 			out.append("%s is buffeted by the sandstorm!" % n)
 		if m.hp <= 0:
 			return out
 	# TODO(red): Shed Skin (50%), Speed Boost (every 250 turns), Warp Scarf -- ability/item hooks.
-	var no_residual := AI.ability_is(m, "magic guard") or AI.ability_is(m, "poison heal")      # EoS / Remixed
+	var no_residual := AI.ability_is(m, "magic guard") or AI.ability_is(m, "poison heal")      # Explorers of Sky
 	if int(s.get("burn", 0)) > 0 and not AI.ability_is(m, "magic guard"):
 		if _countdown(m, "burn_cd", BURN_DMG_COUNTDOWN):
 			_hurt(m, BURN_DMG)

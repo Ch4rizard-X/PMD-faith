@@ -1,9 +1,9 @@
-"""Move-animation tables: vanilla overlay 10 and Remixed BALANCE/anim.bin (SkyTemple ExtractAnimData layout)."""
+"""Move-animation tables: vanilla Explorers of Sky overlay 10 (SkyTemple ExtractAnimData layout)."""
 import struct, json
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'eos'))
-from paths import EOS as _EOS, REMIX as _RX, MOVEANIM, SHEETS, T_EOS, T_RX, common  # noqa: E402
-EOS=_EOS+os.sep; RX=_RX+os.sep
+from paths import EOS as _EOS, MOVEANIM, SHEETS, T_EOS, common  # noqa: E402
+EOS=_EOS+os.sep
 OV10=0x22BCA80
 def mv(e):
     a=struct.unpack_from('<4h',e,0); fl=struct.unpack_from('<I',e,8)[0]
@@ -20,11 +20,4 @@ def vanilla():
     M=[mv(d[0x22C9064-OV10+i*24:][:24]) for i in range(563)]
     E=[ef(d[0x22CC52C-OV10+i*28:][:28]) for i in range(700)]
     S=[sp(d[0x22D11BC-OV10+i*6:][:6]) for i in range(7422)]
-    return M,E,S
-def remixed():
-    d=open(RX+'fs/BALANCE/anim.bin','rb').read()
-    p=struct.unpack_from('<5I',d,0)
-    M=[mv(d[x:x+24]) for x in range(p[2],p[3],24)]
-    E=[ef(d[x:x+28]) for x in range(p[3],p[4],28)]
-    S=[sp(d[x:x+6]) for x in range(p[4],len(d)-5,6)]
     return M,E,S

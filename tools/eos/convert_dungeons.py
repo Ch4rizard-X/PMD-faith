@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Explorers of Sky dungeons -> the game's dungeon format.
 
-convert() reads one extracted ROM (vanilla or Remixed): the dungeon list in arm9 (floor counts, restrictions),
+convert() reads the extracted vanilla ROM: the dungeon list in arm9 (floor counts, restrictions),
 BALANCE/mappa_s.bin (floor layouts, spawn lists, item lists, trap lists), monster.md (EoS index -> national dex),
 BALANCE/item_p.bin (item categories), text_e.str (names) and overlay 10 (music table), and returns
 {'dungeons', 'item_tables', 'trap_tables'}: new item/trap tables are appended after the given base tables.

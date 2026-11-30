@@ -1,6 +1,6 @@
 class_name EosItems
 extends RefCounted
-## Explorers of Sky / PMD: Explorers Remixed items (data/items.json entries with "eos_added").
+## Explorers of Sky items and the remake's own items (data/items.json entries with "eos_added").
 ## Held items carry "eos": [effects]; exclusive items carry "excl": {for: [species], types: [types], eff: [effects]}
 ## and, as in EoS, work while they sit in the Treasure Bag for the team members they are made for.
 ## The effects come from the item descriptions (gen_eos_items.py); this file is what they do.
@@ -21,7 +21,7 @@ static func effects(m: Mon) -> Array:
 	if c != null and str(c[0]) == f:
 		return c[1]
 	var out: Array = []
-	if m.held != "":
+	if m.held != "" and not (m.held in Combat.KLUTZ_BLOCKS and AI.ability_is(m, "klutz")):   # Klutz: drawback-only items
 		var I: Dictionary = DB.items.get(m.held, {})
 		for e in I.get("eos", []):
 			out.append(e)
@@ -190,7 +190,15 @@ static func weather_speed(m: Mon, weather: String) -> bool:
 static func weather_eva(m: Mon, weather: String) -> bool:
 	return str(value(m, "weather_eva", "")) == weather and weather != ""
 
-## A wild Pokémon fainted to the team: Amulet Coin / money exclusives may drop Poké.
+## Poké the team picks up: double while a team member holds an Amulet Coin (the remake's own item, main-series rule).
+static func poke_amount(d, n: int) -> int:
+	fs = d.fs
+	for m in d.fs.team():
+		if m.hp > 0 and has(m, "double_poke"):
+			return n * 2
+	return n
+
+## A wild Pokémon fainted to the team: money exclusives may drop Poké.
 static func on_ko(d, t: Mon, killer: Mon) -> void:
 	if t.is_team() or killer == null:
 		return
@@ -329,7 +337,7 @@ static func _drop_pool() -> Array:
 
 ## A floor item roll in any dungeon: 3% of the time an Explorers of Sky item suited to the floor's level,
 ## 3% an exclusive item for one of the Pokémon living on this floor (rarer the more stars it has).
-## Kecleon's wares from the Explorers of Sky / Remixed items (no exclusives), by the floor's level like the drops.
+## Kecleon's wares from the Explorers of Sky items (no exclusives), by the floor's level like the drops.
 static func shop_pick(d, rng: RandomNumberGenerator) -> String:
 	var fl: Dictionary = d.ddata.floors[mini(d.floor_i, d.ddata.floors.size() - 1)] if d.ddata.has("floors") else {}
 	var pk: Array = fl.get("pk", [])

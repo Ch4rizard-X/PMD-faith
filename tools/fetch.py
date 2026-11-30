@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import (EXT, PMDRED, PMDSKY, SPRITECOLLAB, EOS, REMIX, RED_ROM, EOS_ROM, REMIX_ROM, RED_ONLY, need)
+from common import (EXT, PMDRED, PMDSKY, SPRITECOLLAB, EOS, RED_ROM, EOS_ROM, RED_ONLY, need)
 
 REPOS = {
     # folder: (url, sparse patterns or None for everything)
@@ -258,7 +258,7 @@ def extract_nds(rom, out):
 
 def check_roms():
     """Catch the most common setup mistakes with a plain explanation: a wrong game, a non-US version,
-    or the two Explorers of Sky files swapped / the Remixed patch not applied."""
+    or a patched Explorers of Sky in place of the normal one."""
     def head(path, off, n):
         with open(path, "rb") as f:
             f.seek(off)
@@ -266,29 +266,23 @@ def check_roms():
     problems = []
     if head(RED_ROM, 0xAC, 4) != b"B24E":
         problems.append(f"red_rom is not the US Red Rescue Team ROM (game code {head(RED_ROM, 0xAC, 4)!r}, expected b'B24E'):\n    {RED_ROM}")
-    for key, path in (() if RED_ONLY else (("eos_rom", EOS_ROM), ("remix_rom", REMIX_ROM))):
+    for key, path in (() if RED_ONLY else (("eos_rom", EOS_ROM),)):
         if head(path, 0x0C, 4) != b"C2SE":
             problems.append(f"{key} is not a US Explorers of Sky ROM (game code {head(path, 0x0C, 4)!r}, expected b'C2SE'):\n    {path}")
-    if not problems and not RED_ONLY:
-        same = os.path.getsize(EOS_ROM) == os.path.getsize(REMIX_ROM) and head(EOS_ROM, 0, 1 << 20) == head(REMIX_ROM, 0, 1 << 20)
-        if same:
-            problems.append("eos_rom and remix_rom are the same file. remix_rom must be Explorers of Sky with the "
-                            "Explorers Remixed patch applied; eos_rom the normal, unpatched game.")
-        elif os.path.getsize(REMIX_ROM) == 128 * 1024 * 1024 and os.path.getsize(EOS_ROM) != 128 * 1024 * 1024:
-            problems.append("eos_rom and remix_rom look swapped: the normal Explorers of Sky ROM is exactly 128 MB, "
-                            "the Remixed one is larger. Swap the two paths in build_config.json.")
+    if not problems and not RED_ONLY and os.path.getsize(EOS_ROM) > 128 * 1024 * 1024:
+        problems.append("eos_rom must be the normal, unpatched Explorers of Sky ROM (128 MB at most); this one is "
+                        "%d bytes, so it looks like a patched copy." % os.path.getsize(EOS_ROM))
     if problems:
         sys.exit("\nThere is a problem with your ROM files:\n\n  - " + "\n  - ".join(problems) +
                  "\n\nFix the paths in build_config.json (or run the Windows setup again) and start the build again.")
     print("ROMs: Red Rescue Team (US) looks right (Red only: no Explorers of Sky content)" if RED_ONLY else
-          "ROMs: Red Rescue Team (US), Explorers of Sky (US) and Explorers Remixed look right")
+          "ROMs: Red Rescue Team (US) and Explorers of Sky (US) look right")
 
 
 def main():
     need(RED_ROM, "Red Rescue Team ROM (red_rom)")
     if not RED_ONLY:
         need(EOS_ROM, "Explorers of Sky ROM (eos_rom)")
-        need(REMIX_ROM, "Explorers Remixed ROM (remix_rom)")
     check_roms()
     for name, (url, sparse) in REPOS.items():
         if RED_ONLY and name in ("pmd-sky", "skytemple-files"):      # only the Explorers of Sky parts use these
@@ -298,7 +292,7 @@ def main():
     print("Reading your Red Rescue Team ROM", flush=True)
     shutil.copyfile(RED_ROM, os.path.join(PMDRED, "baserom.gba"))
     if not RED_ONLY:
-        for rom, out, nm in ((EOS_ROM, EOS, "Explorers of Sky"), (REMIX_ROM, REMIX, "Explorers Remixed")):
+        for rom, out, nm in ((EOS_ROM, EOS, "Explorers of Sky"),):
             mark = os.path.join(out, ".mdr_complete")
             if os.path.isfile(mark) and open(mark).read().strip() == "%d" % os.path.getsize(rom):
                 print(f"{nm} ROM: already unpacked")

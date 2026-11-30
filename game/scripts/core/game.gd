@@ -69,7 +69,9 @@ func mon_from_entry(e: Dictionary) -> Mon:
 	var nm0 := str(e.get("name", ""))
 	if nm0.strip_edges() == "":
 		nm0 = str(DB.species.get(str(e.sp), {}).get("name", "???"))    # Red shows the species name for an unnamed Pokémon
-	var m := DB.make_mon(e.sp, int(e.level), "team", {"name": nm0, "exp": int(e.exp), "moves": e.moves.duplicate(true), "held": e.get("held", ""), "iq": int(e.get("iq", 0))})
+	if (e.get("ab_i", []) as Array).is_empty():
+		e["ab_i"] = DB.roll_abilities(str(e.sp))     # rolled once, then kept
+	var m := DB.make_mon(e.sp, int(e.level), "team", {"ab_i": e.ab_i, "name": nm0, "exp": int(e.exp), "moves": e.moves.duplicate(true), "held": e.get("held", ""), "iq": int(e.get("iq", 0))})
 	m.held_n = maxi(1, int(e.get("held_n", 1)))
 	m.set_meta("bonus", e.get("bonus", {}))
 	m.set_meta("entry", e)
@@ -92,6 +94,8 @@ func store_mon(m: Mon) -> void:
 	e.held = m.held
 	e.held_n = m.held_n if m.held != "" else 1
 	e.iq = m.iq
+	if m.has_meta("ab_i"):
+		e["ab_i"] = m.get_meta("ab_i")
 	if m.mega == "" and not DB.species.get(m.sp, {}).has("megaBase"):
 		e.sp = m.sp
 

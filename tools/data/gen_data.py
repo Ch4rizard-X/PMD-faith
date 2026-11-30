@@ -2,8 +2,8 @@
 """Build game/data/{moves,species,growth,evo,items,types}.json (stage 1).
 Red Rescue Team tables (pmd-red decomp) are the source of truth for every Pokemon, move and item that exists in Red.
 Pokemon/moves/items after Red come from the old prototype's tables, rebuilt from PokeAPI + Red's numbers by proto.py.
-Stage 2 (tools/data/convert_remix.py, gen_eos_items.py, gen_megas_dx.py, tools/fx/build_moves.py ...) adds Explorers
-of Sky / Remixed content on top of these files."""
+Stage 2 (tools/data/convert_eos_dungeons.py, gen_eos_items.py, gen_megas_dx.py, tools/fx/build_moves.py ...) adds Explorers
+of Sky content on top of these files."""
 import json
 import os
 import re
@@ -67,18 +67,18 @@ def type_chart():
     return {'chart': chart, 'combine': comb, 'types': TYPES + ['Fairy']}
 
 
-MOVES_DATA = os.path.join(common.TMP, 'eos', 'moveanim', 'moves_data.json')   # tools/fx/build_data.py (Remixed waza_p.bin)
+MOVES_DATA = os.path.join(common.TMP, 'eos', 'moveanim', 'moves_data.json')   # tools/fx/build_data.py (vanilla Explorers of Sky waza_p.bin)
 RX_RANGE = {'front': 'front', 'front_cuts_corners': 'front_corners', 'two_tiles_away (cuts corners)': 'two_tiles',
             'straight_line': 'line', 'room': 'room', 'around (8 tiles)': 'adjacent',
             'front_and_sides (3 tiles, like Wide Slash)': 'front_spread', 'two_tiles_cuts_corners': 'front'}
 
 
-def remixed_numbers(moves):
-    """Moves after Red that Explorers of Sky / Remixed has: take its numbers (type, power, PP, accuracy, crit, hits,
-    category, range) instead of the prototype's estimates; marked src = 'remixed'."""
+def eos_numbers(moves):
+    """Moves after Red that Explorers of Sky has: take its numbers (type, power, PP, accuracy, crit, hits,
+    category, range) instead of the prototype's estimates; marked src = 'eos'."""
     md = {}
     if common.RED_ONLY:
-        return                   # Red only: no Remixed table; Red's own moves keep the decomp's numbers
+        return                   # Red only: no Explorers of Sky table; Red's own moves keep the decomp's numbers
     for k, v in common.load_json(common.need(MOVES_DATA, 'moves_data.json (run tools/eos/extract.py, tools/fx/build_data.py)')).items():
         md.setdefault(norm(k.split(' #')[0]), v)
     for k, o in moves.items():
@@ -100,7 +100,7 @@ def remixed_numbers(moves):
             o['r'] = 'user'
         elif tg == 'allies' and rg == 'room':
             o['r'] = 'team_room'
-        o['src'] = 'remixed'
+        o['src'] = 'eos'
 
 
 def main():
@@ -151,12 +151,12 @@ def main():
         moves[k] = o
     regular = {'id': 0, 'name': 'Attack', 't': 'None', 'p': 1, 'pp': 0, 'a1': 125, 'a2': 125, 'crit': 12, 'hits': 1, 'ai': 0,
                'r': 'front', 'c': 'P'}
-    if not common.RED_ONLY:      # the launcher's Red mode uses the moves as a Red-only build has them (no Remixed numbers)
+    if not common.RED_ONLY:      # the launcher's Red mode uses the moves as a Red-only build has them (no Explorers of Sky numbers)
         red = json.loads(json.dumps(moves))
         red['Regular Attack'] = dict(regular)
         os.makedirs(common.p(common.DATA, 'red'), exist_ok=True)
         save(os.path.join('red', 'moves.json'), red)
-    remixed_numbers(moves)
+    eos_numbers(moves)
     moves['Regular Attack'] = regular
     save('moves.json', moves)
 

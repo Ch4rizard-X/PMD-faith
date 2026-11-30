@@ -19,7 +19,7 @@ static var ZIP := BASE + "romdata/romdata.zip"
 static var INFO := BASE + "romdata/romdata.json"
 const VERSION := 1                   # bump when the pack layout changes (forces a rebuild)
 
-## The launcher's ROMs page asked for a new build from other ROMs (e.g. adding Explorers of Sky + Remixed to a
+## The launcher's ROMs page asked for a new build from other ROMs (e.g. adding Explorers of Sky to a
 ## Red-only setup): the next start skips mounting the pack and opens the setup screen; the old pack stays in use
 ## until the new one is done (Builder writes romdata.zip.part and swaps it in at the end).
 static var REQUEST := BASE + "romdata/change_roms.json"
@@ -78,7 +78,15 @@ static func restart() -> bool:
 
 ## Bundled (dev / private builds) or mounted from romdata: is the game's data there?
 static func present() -> bool:
-	return FileAccess.file_exists("res://data/species.json")
+	for f in REQUIRED:
+		if not FileAccess.file_exists(f):
+			return false
+	return true
+
+## Files the game can't start without. A pack missing one of them (a setup that went wrong) sends the player
+## back to the setup screen instead of a crash.
+const REQUIRED := ["res://data/species.json", "res://data/dungeons.json", "res://data/ground/scripts.json",
+	"res://data/ground/maps.json", "res://data/ground/common.json", "res://data/ground/extra.json"]
 
 static func installed() -> bool:
 	return FileAccess.file_exists(ZIP) and int(_read_json(INFO).get("version", 0)) == VERSION

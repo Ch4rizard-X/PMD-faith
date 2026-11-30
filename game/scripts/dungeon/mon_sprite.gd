@@ -40,7 +40,7 @@ static func fig_point(v, local: Vector2) -> Vector2:
 func setup(m: Mon) -> void:
 	mon = m
 	m.visual = self
-	set_species(m.sp)
+	set_species(str(m.get_meta("illusion_sp", m.sp)))       # Illusion: looks like another Pokémon
 	z_index = 2
 
 func set_species(sp: String) -> void:

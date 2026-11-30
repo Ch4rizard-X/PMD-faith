@@ -90,7 +90,7 @@ def apply(data, species, sprites, growth, evo, log=print, curve=None):
         return bool(species[k].get('legend')) or int(k) in SPECIAL_NUMS
     pool = [k for k, v in species.items() if len(k) == 4 and k.isdigit() and k in sprites and k != KECLEON
             and not v.get('megaBase')]
-    # where each already lives (Red's own lists, Remixed's Explorers of Sky lists)
+    # where each already lives (Red's own lists, the Explorers of Sky lists)
     native_red, native_any = set(), set()
     for key, d in D.items():
         for f in d['floors']:

@@ -3,6 +3,163 @@
 Patch notes for every version of the engine, newest first. Version numbers match the Android builds.
 Everything listed here is code; the game's graphics, music and data are built from your own ROMs (see [SETUP.md](SETUP.md)).
 
+## v0.8.45 (1 Dec 2026)
+
+- **Everything from Explorers Remixed has been removed.** Its ROM is no longer used or asked for, and nothing in the game comes from it anymore: dungeons, items, abilities, move numbers, move animations, Move Growth and the Swap Shop now come from vanilla Explorers of Sky, Rescue Team DX or the remake's own code. The notes below list each part.
+- Removed Wyrmweave, a made-up Remixed ability no Pokémon has anymore.
+- **Fix: Triage and Prankster now work on healing moves.** Their "used twice for one PP" rule only reached moves with side effects, so Recover, Roost, Synthesis and the other healing moves healed once. Now they heal twice. Prankster follows Gates to Infinity (status moves work twice) and Rescue Team DX (no effect on Dark types), as before.
+- **The Explorers Remixed ROM is no longer needed.** Setup asks for Red Rescue Team and, optionally, the normal Explorers of Sky ROM, and nothing else. This covers MD-Recomp's first-launch screen, the Windows setup script (SETUP_STEP2) and build_config.json. An older build_config.json that still names a Remixed ROM keeps working; that line is ignored. Everything the game took from Remixed now comes from vanilla Explorers of Sky, Rescue Team DX or the remake's own code.
+- **Move numbers for the Explorers of Sky moves come from vanilla Explorers of Sky** (tools/fx/build_data.py) instead of Remixed's move table. They're the same for every move the game uses except Dark Void, which gets vanilla's accuracy back.
+- The build no longer copies Remixed's abilities into the Pokémon data. Every Pokémon's abilities already came from the remake's own list (scripts/core/own_abilities.gd).
+- The launcher's Abilities and Move data options say "Explorers of Sky" instead of "Remixed", and Move Growth can be switched on in Red-only builds too, since it needs no Explorers of Sky data.
+- **Move animations come only from vanilla Explorers of Sky** (tools/fx/build_moves.py; takes a new setup, Change ROMs). They used to be read from Explorers Remixed's copy of the animation table. Hyper Voice, Beat Up and Pounce now have their animations in the remake's own code (scripts/core/own_moves.gd), like the newer moves. Every move looks the same as before.
+- **Explorers of Sky items now come from vanilla Explorers of Sky instead of Explorers Remixed** (tools/data/gen_eos_items.py; takes a new setup, Change ROMs). Names, prices, descriptions and effects are vanilla's.
+  - **64 of vanilla's items are back**, ones Remixed had replaced or blanked out: Frozen Rock, TM Payback, A-Stone and B-Stone, and 60 Gen 1–4 exclusive items such as the Kakuna Scarf, Diglett Hat, Electro-Bow and Castform's Cast-Dew, Cast-Card and Cloud Rock.
+  - **Remixed's own items are gone:** Cloud Nine Band, Solar Ribbon, Fairy Gummi, TM Throat Chop, and the exclusive items it gave newer Pokémon (Lillie's Bag, Pumpkin Pie, Delph-Wand and others).
+  - Vanilla's other numbers return too, for example IQ Booster at 5,100 Poké instead of 18,000, and vanilla's Tight Belt text.
+  - **Six become the remake's own items, with main-series effects:**
+    - **Flame Orb** and **Toxic Orb** burn or badly poison their holder.
+    - **Amulet Coin:** while a team member holds it, Poké the team picks up is worth double. Remixed's version made defeated foes drop Poké.
+    - **Heavy-Duty Boots:** a held item now, not Remixed's exclusive for the Scorbunny line. Traps don't go off when its holder steps on them, as with the Trap Scarf.
+    - **TM Moonblast** and **TM Play Rough.**
+- **Croagunk's Swap Shop uses vanilla Explorers of Sky's recipes**, read from the exclusive items' own descriptions as before (264 recipes; for example, Cast-Dew and Cast-Card make a Cloud Rock).
+- **Move Growth now follows Rescue Team DX instead of Explorers Remixed** (scripts/core/move_growth.gd; no new setup needed). It no longer needs the Remixed ROM, so the option is on the launcher's Game page in every build.
+  - Each use of a growing move gives it 1 Exp. (DX gives 1 on every floor of every dungeon).
+  - Which moves grow follows DX's own list: damaging moves do and status moves don't, as before, plus DX's exceptions. Vital Throw, Rage, Rock Smash, Pursuit, Bide, Uproar, Knock Off, Doom Desire, Wrap, Future Sight and Revenge now grow. Selfdestruct, Explosion, Seismic Toss, Splash and Struggle don't. Moves DX doesn't have (most Gen 7 moves and everything later) grow if they deal damage.
+  - Moves use DX's growth table: 15 Exp. to the first grade-up, then 25, 40, 70 and so on up to 5,000, for 24 grade-ups (Lv. 25). Every grade-up adds 1 power, and accuracy and PP go up on alternating grade-ups. A fully grown move has +24 power, +8 accuracy and +8 PP.
+  - As in DX, the move's Exp. starts again from 0 at each grade-up, and stops at the top grade.
+  - Ginseng goes back to Red's own boost and no longer gives Move Exp. That was a Remixed rule.
+  - DX's growth boosts (its move-growth status, equipment effect, Rare Quality and Dojo tickets) aren't in the remake.
+- **The 38 moves Explorers of Sky doesn't have now use the remake's own numbers** (scripts/core/own_moves.gd) instead of Explorers Remixed's. Each takes the power, accuracy, PP and critical-hit rate of the Red Rescue Team move it's most like, so it's as strong as Red's own moves. Before, several hit about twice as hard as Red's: Moonblast went from 35 to 18 (like Psychic), Hurricane from 45 to 20 (like Aeroblast), and Phantom Force from 50 to 14 (like Fly). Type, category and range follow Rescue Team DX, which gives Bulldoze, Dazzling Gleam and Snarl the hit-all-around range and puts Shell Smash back to Normal and Draining Kiss back to Special. The five moves DX doesn't have follow the main games: Pollen Puff, Lunge, Purify, Accelerock and Breaking Swipe.
+- **Their animations are in the remake's own code:** each one plays effects from vanilla Explorers of Sky's effect table. They look the same as before.
+- **64 more Explorers of Sky moves get Red-scale numbers** (scripts/core/own_moves.gd). They had Explorers Remixed's numbers, which are mostly Explorers of Sky's own, and many were far stronger than anything in Red. Giga Impact had 60 power, Head Smash and Shadow Force 50, Close Combat 43, and Brave Bird and Power Whip 42, while Red's Hyper Beam has 30. Each now takes the power, accuracy, PP and critical-hit rate of the Red move it's most like. Giga Impact is like Hyper Beam (30), Close Combat like Superpower (24), Brave Bird, Flare Blitz, Wood Hammer and Head Smash like Volt Tackle (24), and Stone Edge like Cross Chop (20). The priority moves (Aqua Jet, Ice Shard, Bullet Punch, Shadow Sneak, Vacuum Wave) are like Mach Punch (8). Moves that hit the whole room are like Heat Wave (10), except Roar of Time and Spacial Rend (20). Type, range and side effects stay as in Explorers of Sky.
+- **Gyro Ball, Grass Knot and Crush Grip** now work by the main-series rules on Red's scale. Before, all three hit for a flat 10. Gyro Ball is stronger the faster the target is than the user (5 / 10 / 20 / 30). Grass Knot goes by the target's real weight (4 for under 10 kg, up to 24 for over 200 kg). Crush Grip does up to 24, depending on how much HP the target has left.
+- **Fling, Natural Gift and Metal Burst** have the remake's own rules. Before, they were flat 10-power hits, and Metal Burst did nothing.
+  - **Fling** throws the user's held item without using it up: 12 power for a throwing item, 6 for anything else. It fails with nothing held.
+  - **Natural Gift** takes its type and power from the held Berry (main-series values ÷ 5; an Oran Berry makes it a Poison move with 12 power). The Berry isn't used up, and the move fails without one.
+  - **Metal Burst**, used right after being hit, strikes the Pokémon that last hit the user for 1.5× the damage taken.
+- **Explorers of Sky dungeons use vanilla Explorers of Sky's own lists:** floors, spawns, items and traps now come from the Explorers of Sky ROM instead of Explorers Remixed's. Six dungeons go back to their original length: Ice Aegis Cave 3 floors, Rock Aegis Cave 3, Steel Aegis Cave 4, Aegis Cave Pit 5, Oran Forest 5, and Dark Wasteland 4. Deep Concealed Ruins, Explorers of Sky's unused one-floor placeholder, is no longer listed, and Concealed Ruins now ends at its own last floor instead of leading into it. The spread that adds every other Pokémon still runs on top, so all 980 Pokémon still appear in dungeons. Takes a new setup (Change ROMs).
+- **Abilities: no more Explorers Remixed picks.** All 255 Pokémon that had Remixed's abilities now have their own (scripts/core/own_abilities.gd; no new setup needed). Pokémon up to Arceus get exactly what vanilla Explorers of Sky gives them; later ones get their main-series abilities (scripts/core/own_abilities.gd; no new setup needed). Garchomp has Sand Veil, Weavile Pressure, Lucario Steadfast and Inner Focus, and Cherrim Flower Gift.
+- **Hidden abilities:** the same Pokémon can also have their main-series hidden ability, for example Sheer Force on Cranidos, Rough Skin on Garchomp and Prankster on Riolu. When a Pokémon has three abilities to choose from, each one you meet or recruit gets two of them at random, so every combination turns up. Its two stay with it in your team and carry over when it evolves.
+- **Hidden abilities with the later Mystery Dungeon games' rules:**
+  - **Regenerator** (Super Mystery Dungeon): restores 20% of max HP each time the Pokémon climbs the stairs. It used to heal a little every 5 turns.
+  - **Justified** (Gates to Infinity and Super Mystery Dungeon): Attack rises each time a Dark-type move hits the Pokémon.
+  - **Telepathy** (Super Mystery Dungeon): teammates' moves don't damage the Pokémon.
+  - **Pickpocket** (main-series rule, since no Mystery Dungeon game has it): when an attacker next to the Pokémon hits it while it holds nothing, it steals the attacker's held item. Sticky Hold, Alert Specs and sticky items stop it.
+- **New abilities, with Explorers of Sky's rules from the pret/pmd-sky decompilation:**
+  - **Mold Breaker:** while the Pokémon uses a move, the abilities Explorers of Sky lets it ignore don't work, such as Levitate, Sturdy, Wonder Guard and Static.
+  - **Flower Gift:** in sun, the Pokémon and every ally on the floor get +1 Attack for physical moves and +1 Sp. Def against special moves.
+  - **Steadfast:** cringing or going cross-eyed speeds the Pokémon up.
+  - **Klutz**, with the remake's own rule: a held item's drawbacks stop, its benefits stay. Patsy Band, Whiff Specs, No-Aim Scope, Racket Band, Diet Ribbon, Warp Scarf, Flame Orb, Toxic Orb and Nullify Bandanna do nothing. Heal Ribbon, Munch Belt and Mobile Scarf keep their effect without the extra Belly cost.
+- **More abilities from the later Mystery Dungeon games** (Gates to Infinity and Super Mystery Dungeon rules; where those games give no number, Red's 12% or the main series' number):
+  - **Victory Star:** the Pokémon and allies next to it hit more often (×1.1 accuracy).
+  - **Weak Armor:** a physical hit lowers its Defense and speeds it up.
+  - **Healer:** now and then (12%) cures the bad status conditions of teammates next to it.
+  - **Poison Touch:** its hits from next to the target sometimes (12%) poison the target.
+  - **Mummy:** an attacker next to it that hits it gets Mummy as its ability.
+  - **Defeatist:** at half HP or lower, its moves do half damage.
+  - **Illusion:** a wild Pokémon with it looks like another Pokémon from the same floor until it's hit (Gates to Infinity; it does nothing on your team).
+  - **Iron Barbs** (Super Mystery Dungeon): hurts an attacker next to it, like Rough Skin.
+  - **Turboblaze** and **Teravolt** (Gates to Infinity and Super Mystery Dungeon): work like Mold Breaker.
+  - **Big Pecks** (Gates to Infinity): its Defense can't be lowered.
+  - **Download** (Super Mystery Dungeon and Rescue Team DX): using a move on a foe sometimes (12%) raises its Sp. Atk if that foe's Defense is higher than its Sp. Def, otherwise its Attack.
+  - **Analytic** (the remake's own rule; no Mystery Dungeon game has it): its moves do 1.3× damage to the foe that last hit it.
+  - **Rattled** (main-series rule): it speeds up when hit by a Bug, Ghost or Dark move, or when it hits a foe with Intimidate with a physical move. In Red, Intimidate weakens physical hits instead of lowering Attack.
+  - **Sweet Veil** (Super Mystery Dungeon): it and teammates next to it can't fall asleep, nap, get drowsy or have nightmares.
+  - Main-series rules for the Gen 6 abilities that no Mystery Dungeon text covers:
+    - **Bulletproof:** ball and bomb moves (Shadow Ball, Sludge Bomb, Energy Ball and others) don't affect it.
+    - **Gale Wings:** at full HP its Flying-type moves are used twice for one PP, Mystery Dungeon's stand-in for moving first, as with Prankster.
+    - **Friend Guard:** teammates next to it take 25% less damage.
+    - **Symbiosis:** when a teammate next to it uses up its held item, it hands over its own.
+    - **Aroma Veil:** it and teammates next to it can't be Taunted, Encored, Tormented, Disabled or infatuated.
+    - **Stance Change:** Aegislash switches to Blade Forme (Attack and Defense stats swapped) when it uses a damaging move, and back to Shield Forme on a status move.
+    - **Grass Pelt** is in place but does nothing yet, because the game has no Grassy Terrain.
+  - **Dark Aura** (Super Mystery Dungeon): while it's on the floor, every Pokémon's Dark-type moves do 4/3 damage. **Fairy Aura** now works the same way for Fairy-type moves. It used to boost only the Pokémon with it and its target.
+  - **Frisk** (Explorers of Sky): a team member's regular attack on a wild Pokémon shows the item it holds.
+  - Main-series rules for the Gen 6 and 7 abilities that no Mystery Dungeon game covers:
+    - **Aura Break:** while it's on the floor, the Auras weaken those moves (3/4) instead.
+    - **Cheek Pouch:** eating a Berry also restores 1/3 of max HP.
+    - **Long Reach:** its moves never touch, so Rough Skin, Static and the like don't trigger.
+    - **Battery:** teammates next to it do 1.3× damage with special moves.
+    - **Dancer:** when a Pokémon next to it uses a dance move (Swords Dance, Dragon Dance, Quiver Dance and others), it dances too.
+    - **Water Bubble:** Fire moves do half damage to it, it can't be burned, and its Water moves do double damage.
+    - **Schooling:** Wishiwashi from Lv. 20, above 1/4 HP, has School Form's stats.
+    - **Stamina:** each hit it takes raises its Defense.
+    - **Fluffy:** damage from attackers next to it is halved, Fire damage doubled.
+    - **Steelworker:** its Steel moves do 1.5× damage.
+    - **Triage:** its healing moves are used twice for one PP.
+    - **Beast Boost:** knocking out a foe raises its highest stat.
+    - **Wimp Out** and **Emergency Exit:** a hit that drops it below half HP warps it away, once per floor.
+    - **Innards Out:** when knocked out, the attacker takes damage equal to the HP it had left before the final hit.
+    - **Full Metal Body:** others can't lower its stats, and Mold Breaker doesn't get past it.
+    - **Shadow Shield:** at full HP it takes half damage.
+    - **Disguise:** the first damaging hit on each floor only busts the disguise and costs 1/8 of its max HP.
+    - **Shields Down:** Minior is in Meteor Form above half HP, which blocks status conditions, and in Core Form below.
+    - **RKS System:** in place, but Silvally stays Normal, because the game has no Memories.
+    - **Prism Armor:** super-effective hits do 3/4 damage.
+    - **Mirror Armor:** stat drops from others land on the one lowering them instead.
+    - **Soul-Heart:** each time a Pokémon on the floor faints, its Sp. Atk goes up.
+    - **Stakeout:** double damage to a foe that has just arrived on the floor or warped.
+    - **Ball Fetch:** holding nothing, it catches a thrown item that lands next to it.
+    - **Libero** works like Protean.
+    - **Ripen:** Berries it eats restore twice the HP.
+    - **Gulp Missile:** after Surf or Dive, the next foe that hits it takes 1/4 of its max HP and gets its Defense lowered.
+    - **Propeller Tail** and **Stalwart:** their moves can't be absorbed by another Pokémon's Lightning Rod or Storm Drain.
+    - **Punk Rock:** its sound moves do 1.3× damage, and sound moves do half damage to it.
+    - **Steely Spirit:** it and allies next to it do 1.5× damage with Steel moves.
+    - **Perish Body:** an attacker next to it that hits it gets a 3-turn Perish count, and so does the Pokémon itself.
+    - **Wandering Spirit:** an attacker next to it swaps abilities with it.
+    - **Ice Scales:** special moves do half damage to it.
+    - **Power Spot:** allies next to it do 1.3× damage.
+    - **Ice Face:** Eiscue's first physical hit on each floor does nothing, and hail or snow brings the ice back.
+    - **Hunger Switch:** Morpeko switches mode every turn, and Aura Wheel is Dark when it's Hangry.
+    - **Intrepid Sword** and **Dauntless Shield:** Attack or Defense goes up once on each floor.
+    - **Unseen Fist:** its moves from next to the target go through Protect and Detect.
+    - **Transistor:** Electric moves do 1.3× damage. **Dragon's Maw:** Dragon moves do 1.5× damage.
+    - **Chilling Neigh** and **Grim Neigh:** knocking out a foe raises Attack or Sp. Atk.
+    - **Light Metal** and **Heavy Metal:** in place but do nothing, because the game has no weight-based moves.
+    - **Well-Baked Body:** Fire moves sharply raise its Defense instead of hurting it.
+    - **Wind Rider:** wind moves raise its Attack instead of hurting it.
+    - **Purifying Salt:** it gets no status conditions, and Ghost moves do half damage to it.
+    - **Seed Sower:** being hit sets Grassy Terrain.
+    - **Harvest:** after eating a Berry, it gets the same Berry back as its held item half the time, or always in sun.
+    - **Mycelium Might:** its status moves ignore the target's ability.
+    - **Gooey:** an attacker next to it that hits it is slowed down.
+    - **Toxic Debris:** a physical hit makes it leave a Poison trap on its tile.
+    - **Poison Puppeteer:** anything it poisons also gets confused.
+    - **Sharpness:** slicing moves do 1.5× damage.
+    - **Supersweet Syrup:** once per floor, foes next to it lose evasion.
+    - **Zero to Hero:** from its second floor on, Palafin has Hero Form's stats.
+    - **Supreme Overlord:** +10% damage for each teammate fainted on this expedition, up to 5.
+    - **Vessel of Ruin:** everyone else's special moves do 0.75× damage.
+    - **Beads of Ruin:** special moves hit everyone else for 4/3 damage.
+    - **Good as Gold:** others' status moves don't affect it.
+    - **Quark Drive:** its moves do 1.3× damage in Electric Terrain.
+    - **Orichalcum Pulse:** it makes the weather sunny, and its physical moves do 4/3 damage in sun.
+    - **Corrosion** and **Tera Shift:** in place but add nothing. In Red, Steel and Poison types can already be poisoned, and the game has no Terastallizing.
+  - **Terrains**, a new floor status for the Tapus' Surges: the first time a Tapu is on a floor, its terrain covers the floor for 20 turns and affects grounded Pokémon (not Flying types or Levitate).
+    - **Electric Terrain:** Electric moves ×1.3, no sleep.
+    - **Psychic Terrain:** Psychic moves ×1.3.
+    - **Grassy Terrain:** Grass moves ×1.3 and HP restores every turn. Grass Pelt now works here too.
+    - **Misty Terrain:** Dragon moves do half damage, and no new status conditions.
+- **Abilities fixed to Explorers of Sky's rules:**
+  - **Slow Start** now slows the Pokémon down on every new floor ("is a slow starter!"). It used to halve its Attack for 5 turns.
+  - **Snow Cloak** raises evasion in Snow weather too, not only in hail.
+  - **Bad Dreams** deals 15 damage each turn to every sleeping foe on the floor. It used to deal 1/8 of their HP, and only to foes in sight.
+  - **Aftermath:** a knocked-out Pokémon with it explodes half the time, unless Damp is on the floor or it's raining. Everyone around it takes 40 damage and items lying there are destroyed. It used to always deal 1/4 of the attacker's HP to the attacker only.
+  - **Hydration** cures every bad status condition in rain, not just some.
+  - **Multitype** can't be swapped away with Skill Swap.
+  - **Anticipation:** hitting a foe with a regular attack warns "... appears to be dangerous!" when that foe has a super-effective or one-hit KO move against the Pokémon.
+  - **Keen Eye** is back to Red's rule (its accuracy can't be lowered). Explorers Remixed's extra rule, ignoring the target's raised evasion, is gone. This also affects Red's own Keen Eye Pokémon.
+  - **Sand Force** also protects from sandstorm damage (Rescue Team DX).
+  - **Unburden** works: with no held item the Pokémon is sped up, as in Explorers of Sky.
+  - **Unaware** works, with Explorers of Sky's rules: attacking, it ignores the target's Defense changes; defending, it ignores the attacker's Attack changes.
+  - **Solar Power** gives +2 Sp. Atk stages in sun (Explorers of Sky) instead of ×1.5 damage, with no HP loss.
+  - **Gluttony** works, with Explorers of Sky's rules: the leader's Belly empties faster, food fills it 10% more, and Grimy Food's bad effect is skipped 60% of the time. The **Survivalist** IQ skill gets the same real numbers (it shares this code in Explorers of Sky). It used to give 1.5× food, and its Grimy Food resistance never ran.
+- **Sticky held items** no longer work for any of the items above, as in Red.
+- **Setup that resumes no longer loses the map scripts:** when a setup stopped at the "extra" step and you pressed Build again, the rebuild of that one step deleted the map scripts the earlier run had already made (data/ground/scripts.json, maps.json, common.json). The setup still said done, and the game then closed when you pressed Play. Each step now only replaces its own files.
+- **A broken game data pack sends you back to the setup:** if any of the files the game can't start without is missing, the game opens the setup screen ("The game data in storage couldn't be loaded. Build it again.") instead of crashing.
+
 ## v0.8.44 (29 Nov 2026)
 
 - **Setup fixed for new installs ("failed steps: extra"):** the setup downloads the pret/pmd-red decompilation and always took its newest version. On 24 Nov 2026 pret/pmd-red moved the ground object table from an assembly file into C, so a fresh setup stopped at the "extra" step. The setup now downloads the exact pmd-red version the build scripts were written for. A setup that already has the newer download switches back to that version by itself.

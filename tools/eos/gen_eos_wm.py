@@ -3,8 +3,7 @@
 
 Source: the user's vanilla Explorers of Sky ROM (extracted by tools/fetch.py): BALANCE/monster.md (EoS monster
 index -> national dex) and MESSAGE/text_e.str (via tools/eos/extract.py -> WORK_DIR/tmp/eos/strings_e.json:
-monster, item and dungeon names). Wonder Mail S ids are the vanilla game's, so the vanilla ROM is used here even
-where the dungeons themselves come from Explorers Remixed.
+monster, item and dungeon names). Wonder Mail S ids are the vanilla game's, read from the vanilla ROM.
 
   {"species": {"<EoS monster index>": "<species key>"},   indices 1..599 (600+ = the same Pokemon, female)
    "items":   {"<EoS item id>": "<item key>"},            matched by name, like gen_eos_items.py

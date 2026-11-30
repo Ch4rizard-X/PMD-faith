@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Add Explorers of Sky (PMD: Explorers Remixed 2.3) items to game/data/items.json (stage 2).
+"""Add Explorers of Sky items to game/data/items.json (stage 2).
 
-Source: the user's Remixed ROM (BALANCE/item_p.bin + MESSAGE/text_e.str), extracted by tools/eos/extract.py to
-WORK_DIR/tmp/eos_remix/items_all.json. Items that already exist (same name as a Red / other item) are
+Source: the user's vanilla Explorers of Sky ROM (BALANCE/item_p.bin + MESSAGE/text_e.str), extracted by
+tools/eos/extract.py to WORK_DIR/tmp/eos/items_all.json. On top come the remake's own items (REMAKE_ITEMS). Items that already exist (same name as a Red / other item) are
 kept as they are; everything else is added with an "eos" block describing its effect, parsed from the
 in-game description. Exclusive items (category 15) get "excl": {for: [species keys] | types: [..], eff: [...]}.
 Run again safely: it removes the items it added before (eos_added) first.
@@ -30,6 +30,37 @@ EXP_SHARE = {'id': 'expshare', 'name': 'Exp. Share', 'cat': 'Held', 'price': 400
              'desc': 'A hold item that makes the Pokémon holding it gain 50% more {color YELLOW}Exp. Points{reset} when the '
                      'team defeats a Pokémon.', 'stack': False, 'throwable': False, 'red': 0, 'sell': 1500, 'red_cat': 'held_items',
              'action': 'ribbons', 'sprite': 4, 'pal': 4, 'remake': 1}
+
+
+# The remake's own items with main-series effects (not in vanilla Explorers of Sky). Sprites: vanilla EoS item icons.
+#   Flame Orb / Toxic Orb: burn / badly poison the holder (scripts/dungeon/eos_items.gd end_of_turn).
+#   Amulet Coin: Poké the team picks up is worth double (EosItems.poke_amount).
+#   Heavy-Duty Boots: traps don't go off for the holder (Dungeon.trigger_trap).
+#   TM Moonblast / TM Play Rough: teach the move.
+def _held(key, name, price, sell, spr, pal, eff, desc):
+    return {'id': key, 'name': name, 'cat': 'Held', 'price': price, 'sell': sell, 'red_cat': 'held_items', 'eos_added': 1,
+            'eos_sprite': spr, 'eos_pal': pal, 'stack': False, 'throwable': False, 'sprite': spr, 'pal': 0, 'action': 'scarfs',
+            'kind': 'held', 'eos': [eff], 'desc': desc, 'remake': 1}
+
+
+def _tm(key, move, desc):
+    return {'id': key, 'name': move, 'cat': 'TM', 'price': 7500, 'sell': 250, 'red_cat': 'tms_hms', 'eos_added': 1,
+            'eos_sprite': 8, 'eos_pal': 0, 'stack': False, 'throwable': False, 'sprite': 8, 'pal': 5, 'kind': 'red_tm',
+            'action': 'tm', 'v': move, 'desc': desc, 'remake': 1}
+
+
+REMAKE_ITEMS = {
+    'flameorb': _held('flameorb', 'Flame Orb', 3000, 125, 15, 6, {'holder_status': 'burn'},
+                      'A held item that gives the Pokémon holding it a burn.'),
+    'toxicorb': _held('toxicorb', 'Toxic Orb', 3000, 125, 15, 7, {'holder_status': 'badpoison'},
+                      'A held item that badly poisons the Pokémon holding it.'),
+    'amuletcoin': _held('amuletcoin', 'Amulet Coin', 5000, 1000, 28, 13, {'double_poke': 1},
+                        'A held item. While a team member holds it, the team gets twice as much Poké when picking it up.'),
+    'heavydutyboots': _held('heavydutyboots', 'Heavy-Duty Boots', 3000, 125, 56, 2, {'no_traps': 1},
+                            'A held item that keeps traps from going off when the Pokémon holding it steps on them.'),
+    'moonblast': _tm('moonblast', 'Moonblast', 'Teaches the move Moonblast, but won\'t if the Pokémon knows the move.'),
+    'playrough': _tm('playrough', 'Play Rough', 'Teaches the move Play Rough, but won\'t if the Pokémon knows the move.'),
+}
 
 
 def rarity_of(raw_desc):
@@ -75,7 +106,7 @@ def apply(items, species, moves, E, raw_desc=None):
         return out
 
     def parse_effects(d):
-        """Effect list from an EoS/Remixed item description."""
+        """Effect list from an Explorers of Sky item description."""
         t = d.replace('Pokemon', 'Pokémon')
         effs = []
         m = re.search(r'[Ss]lightly (?:boosts|raises) (?:the )?((?:Attack|Defense|Special Attack|Special Defense|Special\. Attack|Special)(?:(?:,| and|, and) (?:Attack|Defense|Special Attack|Special Defense|Special\. Attack|Special))*)', t)
@@ -270,13 +301,16 @@ def apply(items, species, moves, E, raw_desc=None):
     if 'empowerseed' in items:              # Rescue Team DX's Empowerment Seed (see gen_megas_dx.py; also set by data/build.py)
         items['empowerseed'].update(EMPOWER_SEED)
     items['expshare'] = dict(EXP_SHARE)
+    for k, it in REMAKE_ITEMS.items():
+        if k not in items or items[k].get('eos_added'):
+            items[k] = dict(it)
     return items, added, excl
 
 
 def main():
     G = common.DATA
-    E = common.load_json(os.path.join(common.TMP, 'eos_remix', 'items_all.json'))
-    S = common.load_json(os.path.join(common.TMP, 'eos_remix', 'strings_e.json'))
+    E = common.load_json(os.path.join(common.TMP, 'eos', 'items_all.json'))
+    S = common.load_json(os.path.join(common.TMP, 'eos', 'strings_e.json'))
     items, added, excl = apply(common.load_json(f'{G}/items.json'), common.load_json(f'{G}/species.json'),
                                common.load_json(f'{G}/moves.json'), E, {e['id']: S[6773 + 3931 + e['id']] for e in E})
     common.save_json(f'{G}/items.json', items)

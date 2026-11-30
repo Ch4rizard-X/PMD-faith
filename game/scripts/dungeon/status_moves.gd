@@ -12,7 +12,7 @@ const CURE_ALL := ["sleep", "nightmare", "yawn", "napping", "burn", "poison", "b
 const CURE_REFRESH := ["burn", "poison", "badpoison", "para"]
 
 static func handles(nm: String) -> bool:
-	return nm in ["Counter", "Mirror Coat", "Magic Coat", "Mist", "Safeguard", "Endure", "Lock-On", "Mind Reader",
+	return nm in ["Counter", "Metal Burst", "Mirror Coat", "Magic Coat", "Mist", "Safeguard", "Endure", "Lock-On", "Mind Reader",
 		"Grudge", "Destiny Bond", "Encore", "Taunt", "Torment", "Nightmare", "Disable", "Uproar", "Rage", "Wrap",
 		"Vital Throw", "Mirror Move", "Ingrain", "Pain Split", "Haze", "Psych Up", "Spite", "Heal Bell",
 		"Aromatherapy", "Refresh", "Roar", "Whirlwind", "Teleport", "Knock Off", "Trick", "Odor Sleuth",
@@ -31,9 +31,20 @@ static func _put(d, t: Mon, key: String, text: String, fallback := 10) -> bool:
 static func run(d, m: Mon, t: Mon, mv: Dictionary) -> bool:
 	var nm := str(mv.get("name", ""))
 	var fs: FloorState = d.fs
+	if AbilityFx.good_as_gold(m, t):
+		d._msg("%s's Good as Gold blocked the move!" % d._nm(t))
+		return false
+	if nm in ["Encore", "Taunt", "Torment", "Disable", "Attract"] and t != m and AbilityFx.veil(fs, t, "aroma veil"):
+		d._msg("%s is protected by Aroma Veil!" % d._nm(t))
+		return false
+	if nm == "Yawn" and AbilityFx.veil(fs, t, "sweet veil"):
+		d._msg("%s is protected by Sweet Veil!" % d._nm(t))
+		return false
 	match nm:
 		"Counter":
 			return _put(d, m, "counter", "%s is ready to counter attacks!")
+		"Metal Burst":
+			return await SpecialMoves.metal_burst(d, m)
 		"Mirror Coat":
 			return _put(d, m, "mirror_coat", "%s is protected by Mirror Coat!")
 		"Magic Coat":
@@ -258,6 +269,8 @@ static func run(d, m: Mon, t: Mon, mv: Dictionary) -> bool:
 			return true
 		"Skill Swap":
 			if t == m:
+				return false
+			if AbilityFx.has(m, "multitype") or AbilityFx.has(t, "multitype"):   # EoS DoMoveSkillSwap
 				return false
 			var ab := [m.ability, m.ability2]
 			m.ability = t.ability

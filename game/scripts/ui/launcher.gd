@@ -71,7 +71,7 @@ func _list_mons() -> void:
 		_gen = 1
 
 # ------------------------------------------------------------------ Game (full builds)
-## Each part of the game Red's own or Explorers of Sky / Remixed's (scripts/core/launcher_cfg.gd PARTS), with
+## Each part of the game Red's own or Explorers of Sky's (scripts/core/launcher_cfg.gd PARTS), with
 ## Vanilla Red / Everything presets.
 func _show_game() -> void:
 	var v := _new_page(true)
@@ -147,7 +147,7 @@ func _game_summary() -> String:
 	if n == parts.size():
 		return "Vanilla Red Rescue Team"
 	if n == 0:
-		return "Red + Mega Evolution" if LC.red_build() else "Red + Explorers of Sky + Remixed + DX"
+		return "Red + Mega Evolution" if LC.red_build() else "Red + Explorers of Sky + DX"
 	return "Custom: %d of %d parts Red's" % [n, parts.size()]
 
 # ------------------------------------------------------------------ backdrop
@@ -454,7 +454,7 @@ func _show_tools_test() -> void:
 
 # ------------------------------------------------------------------ ROMs
 func _roms_summary() -> String:
-	return "Red Rescue Team" if LC.red_build() else "Red + Explorers of Sky + Remixed"
+	return "Red Rescue Team" if LC.red_build() else "Red + Explorers of Sky"
 
 ## Which ROMs the game was built from, and a new build from other ones (the setup screen, after a restart).
 func _show_roms() -> void:
@@ -469,14 +469,14 @@ func _show_roms() -> void:
 		var rn := _btn("  Rebuild now  ", _rebuild_now, BIG)
 		rn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(rn)
-	v.add_child(_lbl("Built from:  " + ("Red Rescue Team" if LC.red_build() else "Red Rescue Team + Explorers of Sky + Explorers Remixed"), SMALL, GOLD))
-	var t := _lbl(("Add Explorers of Sky and Explorers Remixed to get their dungeons, Pokémon, move animations, IQ skills and items; then the Game page switches each part between Red's and theirs." if LC.red_build()
+	v.add_child(_lbl("Built from:  " + ("Red Rescue Team" if LC.red_build() else "Red Rescue Team + Explorers of Sky"), SMALL, GOLD))
+	var t := _lbl(("Add Explorers of Sky to get its dungeons, Pokémon, move animations, IQ skills and items; then the Game page switches each part between Red's and theirs." if LC.red_build()
 		else "Build from Red Rescue Team alone, or from other copies of the ROMs. (To play as Red without rebuilding, use the Game page.)")
 		+ "\n\nThe game restarts into the setup screen with your ROMs filled in. Your current game and your saves stay as they are until the new build is done (about 20-60 minutes, needs internet); \"Back to the game\" there keeps everything as it is.", SMALL, DIM)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(t)
 	var can: bool = ResourceLoader.exists("res://scripts/core/rom_import.gd") and load("res://scripts/core/rom_import.gd").available()
-	var b := _btn("  Add Explorers of Sky + Remixed...  " if LC.red_build() else "  Change ROMs...  ", _change_roms, BIG)
+	var b := _btn("  Add Explorers of Sky...  " if LC.red_build() else "  Change ROMs...  ", _change_roms, BIG)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	b.disabled = not can
 	v.add_child(b)

@@ -2,7 +2,7 @@
 """Export every Red Rescue Team dungeon (floor properties, Pokemon/item/trap tables) to data/dungeons.json (stage 1).
 Sources: pmd-red data/dungeon/* (main_data.inc, pokemon_found, floor_id, dungeon_item_data, trap_data, dungeon_data).
 Pokemon not in Red are spread through dungeons whose Pokemon share their types. Stage 2 (tools/eos/convert_dungeons.py,
-tools/data/convert_remix.py, gen_extra_spread.py) adds the Explorers of Sky dungeons and more spreading."""
+tools/data/convert_eos_dungeons.py, gen_extra_spread.py) adds the Explorers of Sky dungeons and more spreading."""
 import json, re, os, sys
 sys.path[:0] = [os.path.dirname(os.path.dirname(os.path.abspath(__file__))), os.path.dirname(os.path.abspath(__file__))]
 import common  # noqa: E402

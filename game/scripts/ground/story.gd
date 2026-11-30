@@ -417,10 +417,13 @@ const EOS_CHAINS := [
 ]
 
 ## The chain a dungeon belongs to ([] when it stands alone).
+## Parts missing from the game data are left out (Deep Concealed Ruins: vanilla Explorers of Sky's unused
+## placeholder, which the setup no longer builds), so a trip never leads into a dungeon that isn't there.
 static func eos_chain_of(k: String) -> Array:
+	var have: Dictionary = DB.dungeons.get("dungeons", {})
 	for c in EOS_CHAINS:
 		if k in c:
-			return c
+			return (c as Array).filter(func(x): return x == k or have.has(x))
 	return []
 
 ## The name the dungeon list and the Wonder Map give a whole trip, where EoS names it after the place

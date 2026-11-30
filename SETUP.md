@@ -13,17 +13,16 @@ This guide takes you from nothing to playing, step by step. You don't need to kn
 
 ---
 
-## Part 0: Get your three ROM files ready
+## Part 0: Get your two ROM files ready
 
-You need these three files. They must come from games you own (for example dumped from your own cartridges); this project can't give them to you.
+You need these two files. They must come from games you own (for example dumped from your own cartridges); this project can't give them to you.
 
 1. **Pokémon Mystery Dungeon: Red Rescue Team** for Game Boy Advance, **US version**. A file ending in `.gba`, about 32 MB.
 2. **Pokémon Mystery Dungeon: Explorers of Sky** for Nintendo DS, **US version**, the normal unchanged game. A file ending in `.nds`, exactly 128 MB.
-3. **Explorers Remixed**: a *second copy* of Explorers of Sky with the fan patch *Explorers Remixed* applied. Get the patch from its official release and apply it to a copy of your Explorers of Sky file, following the patch's own instructions. Keep the normal file too: you need both.
 
-Put the three files together in one folder you can find again, for example `C:\Games\ROMs`. Their names don't matter.
+Put the two files together in one folder you can find again, for example `C:\Games\ROMs`. Their names don't matter.
 
-> If a file is wrong (another region, the wrong game, or the two Explorers of Sky files mixed up), the build notices it at the start and tells you which one.
+> If a file is wrong (another region, the wrong game, or a patched Explorers of Sky), the build notices it at the start and tells you which one.
 
 ---
 
@@ -66,10 +65,9 @@ When it says **"Step 1 is done"**, **close the window**. This matters: Windows o
 Double-click **`SETUP_STEP2_build_game_files.bat`**.
 
 1. It checks that the tools from Part 2 are there.
-2. A file window opens **three times**. Pick, in this order:
+2. A file window opens **twice**. Pick, in this order:
    1. your **Red Rescue Team** `.gba` file,
    2. your **normal Explorers of Sky** `.nds` file,
-   3. your **Explorers Remixed** `.nds` file.
 
    Your choices are saved in `build_config.json`, so you only do this once.
 3. The build starts. You'll see lines like `[4/6] sprites: packing the Pokémon sprites and portraits (slow) ...`. There are six steps; the last two take the longest. Leave the window open. You can keep using your PC, and it's fine if the window looks busy or quiet for a while.
@@ -114,8 +112,7 @@ Building the Android version needs extra tools (the Android SDK and Java 21). Th
 **"There is a problem with your ROM files"**
 The build tells you which file is wrong:
 - *"not the US Red Rescue Team ROM"*: that file is another game or another region. You need the US version.
-- *"look swapped"*: you picked the Explorers of Sky files the wrong way round. Run Step 2, answer **N** to "Keep them?", and pick them again in the right order.
-- *"are the same file"*: you picked the normal Explorers of Sky file twice. The third file must be the *patched* (Remixed) copy.
+- *"looks like a patched copy"*: your Explorers of Sky file has a fan patch applied (it is bigger than 128 MB). Pick the normal, unpatched game: run Step 2, answer **N** to "Keep them?", and pick the files again.
 
 **"These tools are missing: …"**
 Run Step 1 again, close its window, then run Step 2. If a tool still can't be found, install it by hand and restart the PC:
@@ -148,7 +145,7 @@ You need the same four tools; then three commands in a terminal.
    - **Mac:** install Homebrew (brew.sh), then `brew install python git ffmpeg gcc` and `xcode-select --install`.
    - **Ubuntu / Debian:** `sudo apt install python3 python3-pip git ffmpeg build-essential`.
 2. Install the Python add-ons: `python3 -m pip install --user pillow numpy`.
-3. In the PMD-faith folder, copy `build_config.example.json` to `build_config.json` and put the paths of your three ROM files in it (Part 0 explains which is which).
+3. In the PMD-faith folder, copy `build_config.example.json` to `build_config.json` and put the paths of your two ROM files in it (Part 0 explains which is which).
 4. Run `python3 build_all.py` and wait for "All done!". If it stops, fix the problem and run it again: it continues where it stopped.
 5. Open `game/project.godot` with Godot 4.7.2 (Part 4).
 
@@ -160,7 +157,7 @@ You need the same four tools; then three commands in a terminal.
 |---|---|
 | `fetch` | Downloads the community resources into `build_work` (the pret decompilations, SpriteCollab, PokeAPI data, SkyTemple's script data) and reads your ROMs |
 | `data` | The game's tables: Pokémon, moves, items, Red's dungeons, IQ, the personality quiz, rescue jobs, text, Wonder Mail |
-| `eos` | The Explorers of Sky / Remixed content: dungeons, boss arenas, items, abilities, Mega forms, move animations |
+| `eos` | The Explorers of Sky content: dungeons, boss arenas, items, Mega forms, move animations |
 | `sprites` | Every Pokémon's sprites, portraits and shiny colours, and the app icon |
 | `dungeon` | Dungeon tiles and graphics |
 | `ground` | Story maps and scripts, the town, menus, the font, world maps, music and sound effects |

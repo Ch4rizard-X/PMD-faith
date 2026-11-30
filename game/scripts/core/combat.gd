@@ -239,10 +239,23 @@ static func has_ability(m: Mon, a: String) -> bool:  # AbilityIsActive: either a
 	if m == null:
 		return false
 	var want := _norm(a)
+	if AI.mold_ignores(m, AI._norm(a)):                       # Mold Breaker (Explorers of Sky)
+		return false
 	return _norm(m.ability) == want or _norm(m.ability2) == want
 
-static func holds(m: Mon, item_id: String) -> bool:   # HasHeldItem (sticky items don't count)
+## Klutz (the remake's rule): a held item's drawbacks don't work for its holder, its benefits still do. These items
+## are only a drawback, so they do nothing at all; the Belly cost of Heal Ribbon, Munch Belt and Mobile Scarf
+## is skipped where the Belly drops (TurnRules.belly_loss, Dungeon after a step in a wall).
+const KLUTZ_BLOCKS := ["patsyband", "whiffspecs", "noaimscope", "racketband", "dietribbon", "flameorb", "toxicorb",
+	"nullifybandanna", "warpscarf"]
+
+static func klutz(m: Mon) -> bool:
+	return has_ability(m, "klutz")
+
+static func holds(m: Mon, item_id: String) -> bool:   # ItemIsActive (sticky items don't count)
 	if m == null or m.held != item_id:
+		return false
+	if item_id in KLUTZ_BLOCKS and has_ability(m, "klutz"):
 		return false
 	var sticky = m.get("held_sticky")
 	return not (sticky != null and bool(sticky))
@@ -321,7 +334,7 @@ static func _is_regular(mv: Dictionary, ctx: Dictionary) -> bool:
 static func accuracy_hits(att: Mon, def: Mon, mv: Dictionary, rng: RandomNumberGenerator, ctx := {}) -> bool:
 	var rand := _rand(rng, 100)   # Red draws the roll before any early-outs
 	if att != null and def != null and (has_ability(att, "no guard") or has_ability(def, "no guard")):
-		return true                # EoS No Guard
+		return true                # No Guard (main-series rule): every move by or against it hits
 	var hit := rand < accuracy_threshold(att, def, mv, ctx)
 	if not hit and att != null and att != def and has_iq(att, "Practice Swinger"):
 		att.set_meta("practice_swinger", true)    # Sky: next attack gets +1 offense stage
@@ -360,18 +373,18 @@ static func accuracy_threshold(att: Mon, def: Mon, mv: Dictionary, ctx := {}) ->
 			acc_stage -= 2
 	acc_stage = clampi(acc_stage, 0, 20)
 	accuracy = _cdiv(accuracy * ACC_STAGE[acc_stage], 256)
+	if victory_star(att, ctx):
+		accuracy = accuracy * 11 / 10
 
 	var eva_stage := int(def.stages.get("eva", 10))
 	if def.exposed:
 		eva_stage = 10
 	if apparent_weather(def, ctx) == "sandstorm" and has_ability(def, "sand-veil"):
 		eva_stage += 2
-	if apparent_weather(def, ctx) == "hail" and has_ability(def, "snow cloak"):
+	if apparent_weather(def, ctx) in ["hail", "snow"] and has_ability(def, "snow cloak"):   # EoS: hail or snow
 		eva_stage += 2
 	if EosItems.weather_eva(def, apparent_weather(def, ctx)):       # EoS exclusive items
 		eva_stage += 2
-	if has_ability(att, "keen eye") and eva_stage > 10:            # Remixed Keen Eye ignores evasion boosts
-		eva_stage = 10
 	# Hustle checks the move's listed type (GetMoveType), not Hidden Power's.
 	if has_ability(att, "hustle") and is_physical(String(mv.get("t", "None"))):
 		eva_stage += 2
@@ -417,6 +430,36 @@ static func nearby_ally_has_iq(m: Mon, skill: String, floor_state) -> bool:
 	return false
 
 ## Defense stage change: Counter Basher -1 (physical only), Aggressor -1, Defender +1.
+## Flower Gift (Explorers of Sky, overlay_29_0230BBAC.c): in sunshine, the Pokémon with it and every ally on the
+## floor get +1 Attack stage for physical moves and +1 Sp. Def stage against special moves.
+static func flower_gift(m: Mon, ctx: Dictionary) -> bool:
+	if m == null or apparent_weather(m, ctx) != "sunny":
+		return false
+	if has_ability(m, "flower gift"):
+		return true
+	var f = ctx.get("fs", sky_floor)
+	if f == null:
+		return false
+	for o in f.mons:
+		if o != m and o.hp > 0 and not f.is_foe(m, o) and has_ability(o, "flower gift"):
+			return true
+	return false
+
+## Victory Star (Gates to Infinity / Super Mystery Dungeon): the Pokémon with it and allies next to it hit more
+## often (the main series' x1.1 accuracy).
+static func victory_star(m: Mon, ctx: Dictionary) -> bool:
+	if m == null:
+		return false
+	if has_ability(m, "victory star"):
+		return true
+	var f = ctx.get("fs", sky_floor)
+	if f == null:
+		return false
+	for o in f.mons:
+		if o != m and o.hp > 0 and not f.is_foe(m, o) and FloorState.cheb(m.pos, o.pos) <= 1 and has_ability(o, "victory star"):
+			return true
+	return false
+
 static func _sky_defense_stage(def: Mon, physical: bool) -> int:
 	var n := 0
 	if physical and has_iq(def, "Counter Basher"):
@@ -593,9 +636,16 @@ static func calc_damage(att: Mon, def: Mon, mv: Dictionary, rng: RandomNumberGen
 			"attack": atk_stage += 2
 			"defense", "speed": atk_stage -= 2
 		atk_stage += _sky_offense_stage(att, practice, ctx)
+		if physical and flower_gift(att, ctx):
+			atk_stage += 1
+		if not physical and has_ability(att, "solar power") and apparent_weather(att, ctx) == "sunny":
+			atk_stage += 2                         # Solar Power (Explorers of Sky): +2 Sp. Atk stages in sun
 		atk_stage = clampi(atk_stage, 0, 20)
+		var unaware_def := has_ability(def, "unaware") and not has_ability(att, "unaware")   # EoS: the attacker's boosts don't count
+		if unaware_def:
+			atk_stage = 10
 		var sc := s24_8_mul((att.stat(split_atk) + power) * 256, ATK_STAGE[atk_stage])
-		sc = s24_8_mul(sc, int(att.stat_mult.get(split_atk, 256)))
+		sc = s24_8_mul(sc, 256 if unaware_def else int(att.stat_mult.get(split_atk, 256)))
 		var atk_stat := f248_to_int(sc)
 
 		# --- defense stat
@@ -606,9 +656,14 @@ static func calc_damage(att: Mon, def: Mon, mv: Dictionary, rng: RandomNumberGen
 			"attack", "speed": def_stage -= 2
 			"defense": def_stage += 2
 		def_stage += _sky_defense_stage(def, physical)
+		if not physical and flower_gift(def, ctx):
+			def_stage += 1
 		def_stage = clampi(def_stage, 0, 20)
+		var unaware_att := has_ability(att, "unaware")      # EoS: the target's defensive boosts don't count
+		if unaware_att:
+			def_stage = 10
 		sc = s24_8_mul(def.stat(split_def) * 256, DEF_STAGE[def_stage])
-		sc = s24_8_mul(sc, int(def.stat_mult.get(split_def, 256)))
+		sc = s24_8_mul(sc, 256 if unaware_att else int(def.stat_mult.get(split_def, 256)))
 		var def_stat := f248_to_int(sc)
 
 		var rand := _rand(rng, 100)

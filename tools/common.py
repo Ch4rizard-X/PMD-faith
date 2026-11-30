@@ -1,11 +1,10 @@
 """Shared paths for every build tool.
 
 Settings come from build_config.json in the repository root (copy build_config.example.json) or from
-environment variables of the same name in upper case (RED_ROM, EOS_ROM, REMIX_ROM, WORK_DIR).
+environment variables of the same name in upper case (RED_ROM, EOS_ROM, WORK_DIR).
 
   RED_ROM    your own Red Rescue Team (GBA, US) ROM
   EOS_ROM    your own Explorers of Sky (NDS, US) ROM
-  REMIX_ROM  your own Explorers Remixed ROM (patched Explorers of Sky)
   WORK_DIR   where downloads and extracted files go (default: build_work/ in the repository)
 
 Layout under WORK_DIR (made by tools/fetch.py):
@@ -15,7 +14,6 @@ Layout under WORK_DIR (made by tools/fetch.py):
   ext/pokeapi          PokeAPI CSV data
   ext/skytemple-files  SkyTemple's pmd2 script data XML
   eos/                 Explorers of Sky ROM extracted (arm9.bin, overlay_*.bin, fs/...)
-  remix/               Explorers Remixed ROM extracted (same layout)
   tmp/                 intermediate files of the tools
 """
 import json
@@ -39,11 +37,10 @@ def setting(name, default=None):
 
 RED_ROM = setting("red_rom")
 EOS_ROM = setting("eos_rom")
-REMIX_ROM = setting("remix_rom")
 WORK = setting("work_dir", "build_work")
-# Red only: no Explorers of Sky ROMs given. The Explorers of Sky / Remixed parts of the build are skipped and the
+# Red only: no Explorers of Sky ROM given. The Explorers of Sky parts of the build are skipped and the
 # game gets only Red Rescue Team's content (data/build_info.json tells it).
-RED_ONLY = not (EOS_ROM and REMIX_ROM)
+RED_ONLY = not EOS_ROM
 
 EXT = os.path.join(WORK, "ext")
 PMDRED = os.path.join(EXT, "pmd-red")
@@ -52,7 +49,6 @@ SPRITECOLLAB = os.path.join(EXT, "SpriteCollab")
 POKEAPI_CSV = os.path.join(EXT, "pokeapi", "data", "v2", "csv")
 SKYTEMPLE_XML = os.path.join(EXT, "skytemple-files", "skytemple_files", "_resources", "ppmdu_config", "pmd2scriptdata.xml")
 EOS = os.path.join(WORK, "eos")          # vanilla Explorers of Sky, extracted
-REMIX = os.path.join(WORK, "remix")      # Explorers Remixed, extracted
 TMP = os.path.join(WORK, "tmp")
 
 GAME = os.path.join(ROOT, "game")

@@ -63,8 +63,12 @@ def clean(steps):
         rm.append(os.path.join(common.TMP, "ground_bg"))
     if "ground_assets" in steps:
         rm += [p for p in glob.glob(os.path.join(A, "ground", "*")) if os.path.basename(p) not in ("orn", "credits")]
-    if "scripts" in steps or "extra" in steps:
-        rm.append(os.path.join(D, "ground"))
+    # data/ground holds both parts' files: a run that only redoes one of them (a resumed build) must keep the
+    # other's (a resume that redid "extra" used to delete scripts.json / maps.json / common.json)
+    if "scripts" in steps:
+        rm += [os.path.join(D, "ground", f) for f in ("scripts.json", "maps.json", "common.json")]
+    if "extra" in steps:
+        rm.append(os.path.join(D, "ground", "extra.json"))
     if "ornaments" in steps:
         rm.append(os.path.join(A, "ground", "orn"))
     if "red_moves" in steps:

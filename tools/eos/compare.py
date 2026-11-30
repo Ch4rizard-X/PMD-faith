@@ -4,14 +4,14 @@
   python3 -I tools/eos/compare.py [REF_GAME] [OLD_TMP_ROOT]
 
 REF_GAME defaults to $REF_GAME; OLD_TMP_ROOT to $OLD_EOS_ROOT
-(holding the old eos/, eos_remix/ folders). Nothing is written.
+(holding the old eos/ folder). Nothing is written.
 """
 import json
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from paths import MOVEANIM, T_EOS, T_RX, common  # noqa: E402
+from paths import MOVEANIM, T_EOS, common  # noqa: E402
 
 REF = sys.argv[1] if len(sys.argv) > 1 else os.environ.get('REF_GAME', '')
 OLD = sys.argv[2] if len(sys.argv) > 2 else os.environ.get('OLD_EOS_ROOT', '')
@@ -52,11 +52,6 @@ def main():
                note='vanilla conversion depends on the stage-1 items/species it is run on' if f == 'eos_dungeons.json' else '')
     for f in ('learnsets.json', 'moves_data.json', 'moves.json'):
         report('eos/moveanim/' + f, os.path.join(MOVEANIM, f), os.path.join(OLD, 'eos', 'moveanim', f))
-    for f in ('strings_e.json', 'items_all.json', 'remix_data.json', 'abilities.json', 'item_p.bin', 'item_s_p.bin',
-              'mappa_s.bin', 'monster.md', 'text_e.str'):
-        report('eos_remix/' + f, os.path.join(T_RX, f), os.path.join(OLD, 'eos_remix', f))
-    report('eos_remix/eos_dungeons.json', os.path.join(T_RX, 'eos_dungeons.json'), os.path.join(OLD, 'eos_remix', 'eos_dungeons.json'),
-           ignore=no_index, note='only "index" may differ: it continues after whatever dungeons.json held when it ran')
     n = bad = 0
     old_tiles = os.path.join(OLD, 'eos', 'tiles')
     if os.path.isdir(old_tiles):

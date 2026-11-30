@@ -42,20 +42,18 @@ echo.
 rem --- ROM files (asked once; saved in build_config.json)
 if exist build_config.json (
   echo  Your ROM files are already set up in build_config.json.
-  choice /c YN /m "  Keep them? (N = pick the three files again)"
+  choice /c YN /m "  Keep them? (N = pick the files again)"
   if errorlevel 2 del build_config.json
   echo.
 )
 if not exist build_config.json (
-  echo  A window opens three times. Pick:
+  echo  A window opens twice. Pick:
   echo    1. your Red Rescue Team ROM          ^(.gba, US version^)
   echo    2. your Explorers of Sky ROM         ^(.nds, US version, NOT patched^)
-  echo    3. your Explorers Remixed ROM        ^(.nds, Explorers of Sky with the Remixed patch^)
   echo.
-  call :pick "1 of 3: your Pokemon Mystery Dungeon Red Rescue Team ROM (.gba)" "GBA ROM (*.gba)|*.gba|All files (*.*)|*.*" R1 || goto :cancelled
-  call :pick "2 of 3: your Explorers of Sky ROM, the normal one (.nds)" "NDS ROM (*.nds)|*.nds|All files (*.*)|*.*" R2 || goto :cancelled
-  call :pick "3 of 3: your Explorers Remixed ROM, the patched one (.nds)" "NDS ROM (*.nds)|*.nds|All files (*.*)|*.*" R3 || goto :cancelled
-  py -3 -c "import json,os; json.dump({'red_rom':os.environ['R1'],'eos_rom':os.environ['R2'],'remix_rom':os.environ['R3']}, open('build_config.json','w'), indent=2)"
+  call :pick "1 of 2: your Pokemon Mystery Dungeon Red Rescue Team ROM (.gba)" "GBA ROM (*.gba)|*.gba|All files (*.*)|*.*" R1 || goto :cancelled
+  call :pick "2 of 2: your Explorers of Sky ROM, the normal one (.nds)" "NDS ROM (*.nds)|*.nds|All files (*.*)|*.*" R2 || goto :cancelled
+  py -3 -c "import json,os; json.dump({'red_rom':os.environ['R1'],'eos_rom':os.environ['R2']}, open('build_config.json','w'), indent=2)"
   echo  Saved your choices in build_config.json
   echo.
 )

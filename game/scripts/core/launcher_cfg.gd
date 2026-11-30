@@ -112,9 +112,9 @@ static func red_build() -> bool:
 				_red_build = 1
 	return _red_build == 1
 
-## A full build (Red + Explorers of Sky + Remixed) can be played as Red, as everything, or anything between: the
+## A full build (Red + Explorers of Sky) can be played as Red, as everything, or anything between: the
 ## build keeps the tables as a Red-only build has them in data/red/ (tools/data/build.py), and the launcher's
-## Game page picks Red's or Explorers of Sky / Remixed's version of each part.
+## Game page picks Red's or Explorers of Sky's version of each part.
 static func has_parts() -> bool:
 	if _red_data < 0:
 		_red_data = 1 if not red_build() and FileAccess.file_exists("res://data/red/species.json") else 0
@@ -122,17 +122,17 @@ static func has_parts() -> bool:
 
 ## The parts of the game that can be Red's own or the remake's additions:
 ## [key, name, Red's version, the other version, what it changes, what it needs: "red" = the Red tables a full
-## build keeps (data/red/), "eos" = Explorers of Sky / Remixed data (not a Red-only build), "" = nothing]
+## build keeps (data/red/), "eos" = Explorers of Sky data (not a Red-only build), "" = nothing]
 const PARTS := [
 	["pokemon", "Pokémon", "Red's 386", "All", "Red's Gen 1-3 Pokémon, or every generation and form (single ones: the Pokémon page).", "red"],
 	["dungeons", "Dungeons", "Red's", "+ Explorers of Sky", "Red's dungeons, or Explorers of Sky's too (which ones: the Dungeons page).", "red"],
-	["abilities", "Abilities", "Red's", "Remixed", "Red's Pokémon keep Red's abilities, or take the ones Explorers Remixed gave them.", "red"],
-	["moves", "Move data", "Red's", "Remixed", "Power, accuracy and PP of the moves Red doesn't have: estimates, or Explorers Remixed's numbers.", "red"],
+	["abilities", "Abilities", "Red's", "Explorers of Sky", "Red's Pokémon keep Red's abilities, or take their Explorers of Sky ones (later Pokémon: their main-series ones).", "red"],
+	["moves", "Move data", "Red's", "Explorers of Sky", "Power, accuracy and PP of the moves Red doesn't have: estimates, or Explorers of Sky's numbers (the remake's own, Red-scale numbers for the moves Explorers of Sky doesn't have or makes too strong).", "red"],
 	["anim", "Move animations", "Red's", "Explorers of Sky", "Red Rescue Team's move animations and sounds, or Explorers of Sky's.", "red"],
 	["iq", "IQ skills", "Red's 23", "+ Sky's", "Red's IQ skills, or Explorers of Sky's added to them.", "red"],
-	["items", "Items", "Red's", "+ Explorers of Sky", "Explorers of Sky / Remixed items: floor drops, exclusive items, boxes.", "red"],
-	["growth", "Move Growth", "Off", "On", "Explorers Remixed's Move Growth: moves gain Exp. with use and level up (more power, accuracy, PP).", "eos"],
-	["swapshop", "Swap Shop", "Off", "On", "Croagunk's Swap Shop in Pokémon Square (Explorers Remixed's item recipes).", "eos"],
+	["items", "Items", "Red's", "+ Explorers of Sky", "Explorers of Sky items: floor drops, exclusive items, boxes.", "red"],
+	["growth", "Move Growth", "Off", "On", "Rescue Team DX's move growth: damaging moves gain Exp. with use and grow (more power, accuracy, PP).", ""],
+	["swapshop", "Swap Shop", "Off", "On", "Croagunk's Swap Shop in Pokémon Square (Explorers of Sky's item recipes).", "eos"],
 	["megas", "Mega Evolution", "Off", "On", "Rescue Team DX's Empowerment Seed: it drops after the story and Mega Evolves (or Primal Reverts) the Pokémon that can.", ""],
 	["fairy", "Fairy type", "Off", "On", "Red has no Fairy type. Off: later Fairy Pokémon and Fairy moves go back to their older types (pure Fairy = Normal, as Clefairy is).", ""],
 	["rules", "Remake rules", "Red's", "Remake", "DX recruiting, Smarter partner AI, burn and poison wearing off. Red's: Red's own rules (and they leave Game Options).", ""],
@@ -187,9 +187,9 @@ static func red_keys(table: String) -> Dictionary:
 	return _red_keys[table]
 
 ## The path of a data file: when its part is Red's, the Red version (data/red/<name>.json) when there is one,
-## and "" for Explorers of Sky / Remixed-only tables a Red-only build doesn't have.
-const PART_OF := {"iq": "iq", "swap_shop": "swapshop", "move_growth": "growth"}
-const EOS_ONLY := ["swap_shop", "move_growth"]
+## and "" for Explorers of Sky-only tables a Red-only build doesn't have.
+const PART_OF := {"iq": "iq", "swap_shop": "swapshop"}
+const EOS_ONLY := ["swap_shop"]
 static func data_path(name: String) -> String:
 	if has_parts() and red_part(str(PART_OF.get(name, ""))):
 		if name in EOS_ONLY:

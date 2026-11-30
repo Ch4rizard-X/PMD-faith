@@ -293,7 +293,7 @@ static func items_menu(root: Control) -> void:
 		if TeamScreens.auto_on():
 			return
 
-## TMs (Red's and the Explorers of Sky / Remixed ones): Use teaches the move; Red turns the TM into a Used TM.
+## TMs (Red's and the Explorers of Sky ones): Use teaches the move; Red turns the TM into a Used TM.
 static func is_tm_item(id: String) -> bool:
 	var I: Dictionary = DB.items.get(id, {})
 	return str(I.get("red_cat", "")) == "tms_hms" or str(I.get("kind", "")) == "tm"

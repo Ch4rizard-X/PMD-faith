@@ -1,10 +1,10 @@
 class_name SwapShop
 extends RefCounted
-## Croagunk's Swap Shop (Explorers of Sky, with Explorers Remixed's item list), standing in Pokémon Square in
+## Croagunk's Swap Shop (Explorers of Sky, with its item list), standing in Pokémon Square in
 ## front of the house by the Kecleon Shop. Croagunk's own lines are EoS's.
 ##
 ##   Swap      - pick one of today's Exclusive Items ("offered up by another Pokémon"), then put in a set:
-##               the set its description names (data/swap_shop.json, from Remixed's item texts: two 1-star items
+##               the set its description names (data/swap_shop.json, from Explorers of Sky's item texts: two 1-star items
 ##               for a 2-star one, those plus the 2-star for a 3-star one), or any Exclusive Items: 2 for a
 ##               1-star item, 3 for a 2-star, 5 for a 3-star. Items in storage count too. 150 Poké a swap.
 ##   View List - the Exclusive Items a team member (or friend) can use, with their stars.

@@ -3,7 +3,7 @@ import json, os, sys, hashlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from PIL import Image
-from tables import vanilla, remixed
+from tables import vanilla
 from wanfx import load, base_rows, rows_of, compose
 from screenfx import load_screen, render_frame
 
@@ -100,14 +100,20 @@ def export_screen(fx,e):
               animations={'0':frames})
     return sheet,meta
 
+# Effects from vanilla's effect table that no vanilla move plays but the remake's own animations do
+# (game/scripts/core/own_moves.gd FX): 10 = Hyper Voice's projectile.
+OWN_FX = [10]
+
+
 def main(only=None):
     os.makedirs(OUT,exist_ok=True)
-    vM,vE,vS=vanilla(); rM,rE,rS=remixed()
-    ref=sorted(set(a for M in (vM,rM) for m in M for a in m['anim'] if a>0))
+    vM,vE,vS=vanilla()
+    # every effect a vanilla move uses, plus OWN_FX: the ones only the remake's own animations use
+    ref=sorted(set(a for m in vM for a in m['anim'] if a>0) | set(OWN_FX))
     if only: ref=only
     index={}
     for fx in ref:
-        e=rE[fx]
+        e=vE[fx]
         if e['type']==5: sheet,meta=export_screen(fx,e)
         elif e['type'] in (1,2,3): sheet,meta=export_sprite(fx,e)
         else:

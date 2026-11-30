@@ -64,7 +64,7 @@ static func dinfo(key: String) -> Dictionary:
 		return eos_dinfo(key)
 	return d
 
-## Explorers of Sky / Remixed dungeons have no entry in Red's mission table: built from the dungeon itself.
+## Explorers of Sky dungeons have no entry in Red's mission table: built from the dungeon itself.
 ## Difficulty per floor from its wild Pokémon levels (1 + level / 5, Red's 1..15 scale), no jobs on boss arena
 ## floors (eos_fixed) or in Lv. 1 dungeons, the items from its floor item tables, sorted after Red's dungeons.
 static var _eos_info := {}

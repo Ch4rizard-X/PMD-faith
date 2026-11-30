@@ -21,9 +21,9 @@ The game logic is ported from the community decompilation of the original game, 
 
 Added or changed, among them:
 
-- **Content from *Explorers of Sky* / *Explorers Remixed*:** dungeons, items, exclusive items, treasure boxes, abilities, IQ skills, move animations, music, an extra world map. Dungeons in several parts are played in one trip as in *Explorers of Sky* (Steam Cave, Upper Steam Cave, Steam Cave Peak ...). Recruiting works in the *Explorers of Sky* dungeons too (boss floors once the dungeon is cleared).
+- **Content from *Explorers of Sky*:** dungeons, items, exclusive items, treasure boxes, abilities, IQ skills, move animations, music, an extra world map. Dungeons in several parts are played in one trip as in *Explorers of Sky* (Steam Cave, Upper Steam Cave, Steam Cave Peak ...). Recruiting works in the *Explorers of Sky* dungeons too (boss floors once the dungeon is cleared).
 - **Vanilla or anything in between:** every part of the game can be Red Rescue Team's own or the added content, one by one (Pokémon, dungeons, abilities, move data, move animations, IQ skills, items, Move Growth, Swap Shop, Mega Evolution, Fairy type, remake rules, remake items, Friend Bow), with a Vanilla Red preset. With everything on Red's, a full play-through from the start to the credits was checked floor by floor and Pokémon by Pokémon against *Red Rescue Team*'s own dungeon tables. With Red's move animations on, moves play *Red Rescue Team*'s own effects and sounds.
-- **Move Growth** from *Explorers Remixed*: damaging moves level up with use (up to Lv 25: more power, PP and accuracy). Optional.
+- **Move Growth** from *Rescue Team DX*: damaging moves grow with use (up to Lv 25: more power, PP and accuracy). Optional.
 - **Hard mode:** a planned level curve through the story (ending with Rayquaza at Lv 70), a post-game from Lv 70 to 100, more wild Pokémon per floor. Normal or Hard, switchable any time.
 - **From *Rescue Team DX*:** Empowerment Seed (Awakened state with Mega Evolution), shiny Pokémon (including shiny hunting for legendaries), temporary recruits.
 - **New items:** Exp. Share (its holder gains 50% more Exp.; very rare in Kecleon's shop).
@@ -54,7 +54,7 @@ build_thor.bat, build_thor_debug.bat, set_godot_java.ps1   Windows build scripts
 
 **Mac / Linux:** set your ROM paths in `build_config.json` (copy `build_config.example.json`), run `python3 build_all.py`, then open the project in Godot 4.7.2. Git, FFmpeg and a C compiler are used when they're installed; without them the tools download over plain HTTPS, encode the music with libvorbis / LAME directly and compile the few helpers with TinyCC (see SETUP.md).
 
-**Windows, the easy way (MD-Recomp):** download `MD-Recomp.exe` from the [Releases](../../releases) page. It contains no game data: on its first start you pick your ROM files (Red Rescue Team alone, or with Explorers of Sky and Explorers Remixed) and it builds the game into its own storage (about 20-60 minutes, needs internet once for the community resources). It can also use a game folder made by the setup tools. It updates itself with the script patches.
+**Windows, the easy way (MD-Recomp):** download `MD-Recomp.exe` from the [Releases](../../releases) page. It contains no game data: on its first start you pick your ROM files (Red Rescue Team alone, or with Explorers of Sky) and it builds the game into its own storage (about 20-60 minutes, needs internet once for the community resources). It can also use a game folder made by the setup tools. It updates itself with the script patches.
 
 The step-by-step guide, with what to expect at each step and fixes for common problems, is [SETUP.md](SETUP.md).
 
@@ -66,7 +66,7 @@ Each release carries `patch.zip` and `patch.json` (`MD-Recomp.exe` is attached t
 
 ## Credits
 
-This project would not exist without the [pret](https://github.com/pret) decompilations, SkyTemple, the PMDCollab SpriteCollab artists, PokeAPI and the *Explorers Remixed* team, among others. The full list is in [CREDITS.md](CREDITS.md), and every sprite and portrait artist is in [CREDITS_SPRITES.md](CREDITS_SPRITES.md).
+This project would not exist without the [pret](https://github.com/pret) decompilations, SkyTemple, the PMDCollab SpriteCollab artists and PokeAPI, among others. The full list is in [CREDITS.md](CREDITS.md), and every sprite and portrait artist is in [CREDITS_SPRITES.md](CREDITS_SPRITES.md).
 
 ## License
 

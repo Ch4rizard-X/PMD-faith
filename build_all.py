@@ -12,7 +12,7 @@ Everything printed is also saved to build_work/build_log.txt.
 Steps (each can be run on its own as python tools/<area>/build.py):
   fetch     download pret/pmd-red, pret/pmd-sky, SpriteCollab, PokeAPI, SkyTemple's script data; check and extract the ROMs
   data      base tables from the decomp + PokeAPI (species, moves, items, dungeons, IQ, quiz, jobs, text)
-  eos       Explorers of Sky / Remixed content on top (dungeons, items, abilities, Megas) + move animations
+  eos       Explorers of Sky content on top (dungeons, items, Megas) + move animations
   sprites   Pokémon sprites, portraits and shiny colours from SpriteCollab
   dungeon   dungeon tilesets and dungeon graphics from the ROMs
   ground    story maps, town, UI graphics, world maps, music and sound effects

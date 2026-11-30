@@ -1,6 +1,6 @@
 class_name MoveFx
 extends RefCounted
-## Plays EoS / Explorers Remixed move-effect animations (data/move_fx.json + data/fx.json,
+## Plays Explorers of Sky move-effect animations (data/move_fx.json + data/fx.json,
 ## sheets in assets/fx). Moves without their own animation borrow one by type and category.
 ## With Move animations on Red's (Red-only builds, or the launcher's Game page) Red Rescue Team's own play (data/red_move_fx.json + assets/fx_red,
 ## from the pmd-red decomp's effect tables): the user's pose, the move's sound, and four effects in Red's order.
@@ -59,6 +59,9 @@ static func entry_for(move_name: String, mv: Dictionary) -> Dictionary:
 	_load()
 	var k := key(move_name)
 	k = ALIAS.get(k, k)
+	var own: Dictionary = load("res://scripts/core/own_moves.gd").FX
+	if own.has(k):
+		return own[k]                                # the remake's own animation (scripts/core/own_moves.gd)
 	if moves.has(k):
 		return moves[k]
 	var tl: Array = BY_TYPE.get(str(mv.get("t", "")), [])

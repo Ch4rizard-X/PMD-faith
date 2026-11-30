@@ -1,6 +1,6 @@
 extends Node
 ## --redmode: the launcher's Game page on a full build (data/red/ present): each part Red's own or Explorers of
-## Sky / Remixed's. Checks Vanilla Red, a custom mix and Everything. Prints REDMODE ok/FAIL lines; launcher pages
+## Sky's. Checks Vanilla Red, a custom mix and Everything. Prints REDMODE ok/FAIL lines; launcher pages
 ## in user://redmode_<name>.png.
 const LC := preload("res://scripts/core/launcher_cfg.gd")
 var fails := 0
@@ -45,9 +45,7 @@ func _ready() -> void:
 	check("Red spawn lists", DB.dungeons.dungeons.thunderwave_cave.floors[0].get("pk_all", []) == _red_floor("thunderwave_cave"))
 	IQ._d = {}
 	check("Red's IQ skills (%d)" % IQ.data().get("skills", []).size(), IQ.data().get("skills", []).size() == 23)
-	MoveGrowth._data = {}
 	SwapShop._data = {}
-	check("no Move Growth table", MoveGrowth.data().get("table", []).is_empty())
 	check("no Swap Shop recipes", SwapShop.data().get("recipes", {}).is_empty())
 	check("no Swap Shop", not SwapShop.unlocked())
 	check("no Move Growth", not MoveGrowth.enabled())
@@ -77,13 +75,11 @@ func _ready() -> void:
 	var mix4 := _all(false)
 	mix4.swapshop = true
 	_use(mix4)
-	MoveGrowth._data = {}
 	SwapShop._data = {}
 	check("Move Growth on / Swap Shop off", MoveGrowth.enabled() and not SwapShop.unlocked())
 	mix4.swapshop = false
 	mix4.growth = true
 	_use(mix4)
-	MoveGrowth._data = {}
 	SwapShop._data = {}
 	check("Move Growth off / Swap Shop on", not MoveGrowth.enabled() and SwapShop.unlocked() and not SwapShop.data().get("recipes", {}).is_empty())
 	# ---- custom 2: Red's Pokémon with Explorers of Sky animations
@@ -92,7 +88,7 @@ func _ready() -> void:
 	_use(mix2)
 	check("custom 2: EoS animations", not MoveFx.red_on())
 	check("custom 2: Gen 4 off", not LC.mon_on("0387"))
-	check("custom 2: Remixed abilities", DB.species["0352p"].ab != R["0352p"].ab)
+	check("custom 2: Explorers of Sky abilities", DB.species["0352p"].ab != R["0352p"].ab)
 	check("custom 2: EoS dungeons on", LC.dungeon_on("eos_beach_cave"))
 	# ---- Everything
 	_use(_all(false))
@@ -101,7 +97,7 @@ func _ready() -> void:
 	check("everything: Fairy back (Togekiss %s)" % str(DB.species["0468"].types), "Fairy" in DB.species["0468"].types and DB.moves["Moonblast"].t == "Fairy")
 	check("everything: remake rules follow the options", DungeonQoL.opt("qol_recruit") == Game.settings.get("qol_recruit", DungeonQoL.DEFAULTS.qol_recruit) and "qol_recruit" in DungeonQoL.shown_keys())
 	check("everything: Mega Evolution", Awaken.mega_of("0006") != "")
-	check("everything: Remixed abilities", DB.species["0352p"].ab != R["0352p"].ab)
+	check("everything: Explorers of Sky abilities", DB.species["0352p"].ab != R["0352p"].ab)
 	check("everything: EoS animations", not MoveFx.red_on())
 	# ---- Red's Pokémon with Mega Evolution on: Red's Megas only
 	var mix3 := _all(true)
@@ -145,7 +141,7 @@ func _ready() -> void:
 	LC._red_data = 0
 	var c := LC.defaults()
 	LC.save(c)
-	check("Red build: switchable %s" % str(LC.switchable().map(func(P): return P[0])), LC.switchable().map(func(P): return P[0]) == ["megas", "fairy", "rules", "friendbow", "remakeitems"])
+	check("Red build: switchable %s" % str(LC.switchable().map(func(P): return P[0])), LC.switchable().map(func(P): return P[0]) == ["growth", "megas", "fairy", "rules", "friendbow", "remakeitems"])
 	check("Red build: Megas off by default", not LC.megas_on() and LC.red_only())
 	check("Red build: EoS parts Red's", LC.red_part("anim") and LC.red_part("iq") and not SwapShop.unlocked() and LC.red_part("growth"))
 	c.parts = {"megas": false}

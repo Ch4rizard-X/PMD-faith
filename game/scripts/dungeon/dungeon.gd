@@ -324,6 +324,7 @@ func build_floor() -> void:
 	_update_hud()
 	Missions.on_floor_built(self)
 	IQSky.on_floor_start(self)
+	AbilityFx.slow_start(self)
 	DungeonSave.autosave(self)          # crash-safe resume point at each floor start
 	await _floor_banner()
 	_announce_jobs_here()
@@ -897,7 +898,7 @@ func _pick_item(table_i: int) -> String:
 	if not boss and fixed_no == 0 and Awaken.can_drop() and rng.randi_range(0, 199) == 0:
 		return "empowerseed"                            # DX: rare, after the story
 	if not boss and fixed_no == 0:
-		var x := EosItems.floor_pick(self, rng)        # Explorers of Sky / Remixed items and exclusives
+		var x := EosItems.floor_pick(self, rng)        # Explorers of Sky items and exclusives
 		if x != "" and DB.items.has(x):
 			return x
 	var cats: Array = tabs[table_i].cats
@@ -960,6 +961,8 @@ func _spawn_wild(p: Vector2i) -> Mon:
 	TurnRules.init_spawned(m, fs.rng)
 	m.pos = p
 	m.facing = rng.randi_range(0, 7)
+	AbilityFx.illusion_spawn(self, m, fdata.get("pk", []))
+	m.set_meta("arrived_turn", fs.turn)              # Stakeout
 	fs.mons.append(m)
 	_add_sprite(m)
 	return m
@@ -1534,7 +1537,8 @@ func _tile_effects(m: Mon) -> void:
 			m.status.burn = 0
 			m.status.erase("burn_cd")
 			_msg("%s's burn was healed!" % _nm(m))
-	elif t == 0 and m.is_leader and bool(Game.settings.get("hunger", true)):
+	elif t == 0 and m.is_leader and bool(Game.settings.get("hunger", true)) \
+			and not (Combat.klutz(m) and Combat.holds(m, "mobilescarf") and int(m.status.get("mobile", 0)) <= 0):   # Klutz: no Belly cost
 		var before := float(belly_state.get("belly", belly))
 		belly = maxf(0.0, before - 5.0)
 		belly_state.belly = belly
@@ -1808,6 +1812,7 @@ func execute(m: Mon, a: Dictionary) -> bool:
 				if m.held_n <= 0 or not TeamScreens.held_stacks(id):
 					m.held = ""
 					m.held_n = 1
+					AbilityFx.symbiosis(self, m)
 				var he: Dictionary = m.get_meta("entry", {})
 				if not he.is_empty():
 					he.held = m.held
@@ -1872,7 +1877,7 @@ func do_move(m: Mon, d: int, swap := false) -> bool:
 	AI.on_moved(m, old)
 	_queue_walk(m)
 	_tile_effects(m)
-	if m.held == "gogglespecs":
+	if Combat.holds(m, "gogglespecs"):
 		HeldItems.goggles_reveal(self, m)
 	if not m.is_leader and fs.items.has(m.pos):
 		_mon_try_pick_up(m)
@@ -1901,6 +1906,7 @@ func _mon_try_pick_up(m: Mon) -> void:
 	var nm := _nm(m)
 	var iname := "[color=#ffdc4a]%s[/color]" % DB.item_name(str(it.id))
 	if m.is_team() and str(it.id) == "poke":
+		it.n = EosItems.poke_amount(self, int(it.get("n", 0)))      # Amulet Coin
 		Game.money += int(it.get("n", 0))
 		fs.items.erase(m.pos)
 		Audio.sfx("coin")
@@ -2077,7 +2083,7 @@ func _after_leader_step_i() -> void:
 	elif fs.items.has(L.pos):
 		var it: Dictionary = fs.items[L.pos]
 		if it.id == "poke":
-			it.n = IQSky.money_pickup(L, int(it.n))
+			it.n = EosItems.poke_amount(self, IQSky.money_pickup(L, int(it.n)))      # Amulet Coin
 			Game.money += int(it.n)
 			fs.items.erase(L.pos)
 			Audio.sfx("coin")
@@ -2119,6 +2125,10 @@ func trigger_trap(m: Mon, p: Vector2i) -> void:
 	t.seen = true
 	if HeldItems.blocks_trap(m) and str(t.id) != "wonder":     # Red: the Trap Scarf doesn't stop a Wonder Tile
 		_msg("%s's Trap Scarf kept the trap from going off!" % _nm(m))
+		obj_layer.queue_redraw()
+		return
+	if EosItems.has(m, "no_traps") and str(t.id) != "wonder":     # Heavy-Duty Boots (the remake's own item)
+		_msg("%s's %s kept the trap from going off!" % [_nm(m), DB.item_name(m.held)])
 		obj_layer.queue_redraw()
 		return
 	obj_layer.queue_redraw()
@@ -2205,7 +2215,21 @@ func _random_floor_tile() -> Vector2i:
 const SELF_RANGE_FIX := {"Baneful Bunker": "user", "King’s Shield": "user", "Spiky Shield": "user", "Silk Trap": "user",
 	"Obstruct": "user", "Burning Bulwark": "user", "Laser Focus": "user", "Aurora Veil": "team_room"}
 
+## Mold Breaker (Explorers of Sky; Turboblaze and Teravolt do the same in GtI / SMD): the targets' abilities
+## that it ignores stay off while this move runs.
 func do_attack(m: Mon, move_name: String, d: int, announce := true) -> void:
+	var prev := AI.mold_user
+	AI.mold_user = m if (AbilityFx.has(m, "mold breaker") or AbilityFx.has(m, "turboblaze") or AbilityFx.has(m, "teravolt") \
+			or (AbilityFx.has(m, "mycelium might") and str(DB.moves.get(move_name, {}).get("c", "")) == "X")) else null
+	await _do_attack(m, move_name, d, announce)
+	AI.mold_user = prev
+	for o in AbilityFx.dancers(self, m, move_name):     # Dancer: dances along
+		o.set_meta("dancing", true)
+		_msg("%s joined the dance!" % _nm(o))
+		await do_attack(o, move_name, o.facing, false)
+		o.remove_meta("dancing")
+
+func _do_attack(m: Mon, move_name: String, d: int, announce := true) -> void:
 	m.facing = d
 	var mv: Dictionary
 	var slot: Dictionary = {}
@@ -2236,7 +2260,7 @@ func do_attack(m: Mon, move_name: String, d: int, announce := true) -> void:
 		if int(slot.get("ginseng", 0)) > 0:          # Red's Ginseng boost adds to the move's power (CalcDamage)
 			mv = mv.duplicate()
 			mv.p = int(mv.get("p", 0)) + int(slot.ginseng)
-		mv = MoveGrowth.apply(m, move_name, mv)       # remake option: Remixed's Move Growth
+		mv = MoveGrowth.apply(m, move_name, mv)       # remake option: DX's move growth
 	if announce:
 		m.last_move = move_name
 	if move_name != "" and announce:
@@ -2302,13 +2326,14 @@ func do_attack(m: Mon, move_name: String, d: int, announce := true) -> void:
 	# Protect / Detect (dungeon_move.c): a protected Pokémon is untouched by moves aimed at others (front,
 	# around, room, line ...; not its own or its team's support moves)
 	for t_pr in targets.duplicate():
-		if t_pr != m and t_pr.has_status("protect") and not str(mv.get("r", "front")) in ["user", "team_room", "team_floor"]:
+		if t_pr != m and t_pr.has_status("protect") and not str(mv.get("r", "front")) in ["user", "team_room", "team_floor"] \
+				and not (AbilityFx.has(m, "unseen fist") and FloorState.cheb(m.pos, t_pr.pos) <= 1):   # Unseen Fist
 			_msg("%s protected itself!" % _nm(t_pr))
 			targets.erase(t_pr)
 	if not slot.is_empty() and announce and not is_temp(m):
 		slot.pp = maxi(0, int(slot.pp) - AbilityFx.pressure_extra(m, targets, fs))    # Pressure
 	if move_name != "" and announce and m.is_team() and not is_temp(m) and not slot.is_empty():
-		var mg_lv := MoveGrowth.add_exp(move_name, MoveGrowth.EXP_PER_USE)          # Move Growth: 3 Exp. a use
+		var mg_lv := MoveGrowth.add_exp(move_name, MoveGrowth.EXP_PER_USE)          # Move Growth: 1 Exp. a use (DX)
 		if mg_lv > 0:
 			MoveGrowth.sync_all(self)
 			_msg("[color=#7fe0ff]%s[/color] grew to Lv. %d!" % [move_name, mg_lv])
@@ -2330,6 +2355,10 @@ func do_attack(m: Mon, move_name: String, d: int, announce := true) -> void:
 	var mt: Array = AbilityFx.move_type(m, move_name, str(mv.get("t", "None")))
 	if move_name != "":
 		AbilityFx.protean(self, m, str(mt[0]))
+	AbilityFx.stance_change(self, m, not (mv.get("c", "P") == "X" or move_name in SpecialMoves.FORCE_STATUS), move_name)
+	AbilityFx.gulp_missile(m, move_name)
+	if move_name != "" and AbilityFx.gale_wings(m, str(mt[0])) and mv.get("c", "P") != "X":
+		hits *= 2                                        # Gale Wings: used twice at full HP
 	if mv.get("c", "P") == "X" or move_name in SpecialMoves.FORCE_STATUS:
 		await _status_move(m, mv, targets)
 		return
@@ -2364,7 +2393,17 @@ func do_attack(m: Mon, move_name: String, d: int, announce := true) -> void:
 				_msg("%s avoided the attack!" % _nm(t) if move_name != "" else "The attack missed %s." % _nm(t))
 				IQSky.after_miss(self, m, t)
 				continue
-			var res: Dictionary = Combat.calc_damage(m, t, mv, fs.rng, ctx)
+			var need := SpecialMoves.needs_item(m, move_name)
+			if need != "":
+				_msg(need % _nm(m))
+				break
+			if AbilityFx.bulletproof(t, move_name):
+				_msg("%s's Bulletproof blocked the attack!" % _nm(t))
+				continue
+			if AbilityFx.telepathy(fs, m, t, move_name):
+				_msg("%s read its teammate's mind and avoided the attack!" % _nm(t))
+				continue
+			var res: Dictionary = Combat.calc_damage(m, t, SpecialMoves.variable_power(m, t, move_name, mv), fs.rng, ctx)
 			var fixed := SpecialMoves.fixed_damage(self, m, t, move_name)
 			if fixed >= 0:
 				res = {"dmg": fixed, "physical": true}
@@ -2385,7 +2424,7 @@ func do_attack(m: Mon, move_name: String, d: int, announce := true) -> void:
 				_msg("%s recovered %d HP!" % [_nm(t), int(res.heal)])
 				continue
 			var dmg := int(res.get("dmg", 0))
-			if dmg > 0 and fixed < 0 and AbilityFx.absorbs(self, t, str(mt[0]), dmg):
+			if dmg > 0 and fixed < 0 and AbilityFx.absorbs(self, t, str(mt[0]), dmg, m, move_name):
 				continue
 			var guard := EosItems.type_guard(t, str(mt[0])) if fixed < 0 else ""
 			if guard == "absorb" and dmg > 0:
@@ -2408,11 +2447,18 @@ func do_attack(m: Mon, move_name: String, d: int, announce := true) -> void:
 				t.status.sleep = 0      # a napping wild Pokémon wakes up when hit
 			if t.has_status("sleep") and false:
 				pass
+			dmg = AbilityFx.disguise(self, t, dmg)          # Disguise: the first hit on a floor
+			dmg = AbilityFx.ice_face(self, t, dmg, bool(res.get("physical", true)))
+			if dmg <= 0:
+				continue
 			_hurt(t, dmg, m, true, bool(res.get("crit", false)), int(res.get("eff", 2)))
 			_msg("%s took [color=#ffdc4a]%d[/color] damage!" % [_nm(t), dmg])
 			await _status_reactions(m, t, dmg, bool(res.get("physical", true)))
 			if t.hp > 0:
 				await IQSky.after_hit(self, m, t, dmg, bool(res.get("physical", true)))
+				if move_name == "":
+					AbilityFx.anticipation(self, m, t)
+					AbilityFx.frisk(self, m, t)
 			# drain / recoil
 			if mv.has("drain") and m.hp > 0:
 				var heal := maxi(1, int(dmg * float(mv.drain) * (1.5 if EosItems.has(m, "drain_boost") else 1.0)))
@@ -2604,11 +2650,16 @@ func _status_move(m: Mon, mv: Dictionary, targets: Array) -> void:
 			_msg("%s avoided it!" % _nm(t))
 			continue
 		var did := false
+		# Mystery Dungeon: Prankster's status moves, Gale Wings' Flying moves at full HP and Triage's healing moves
+		# work twice for one PP (Gates to Infinity / Super Mystery Dungeon / Rescue Team DX)
+		var twice: bool = AbilityFx.has(m, "prankster") or AbilityFx.gale_wings(m, str(mv.get("t", ""))) \
+				or (AbilityFx.has(m, "triage") and mvn in AbilityFx.HEAL_MOVES)
 		if mv.has("heal"):
-			var amt := maxi(1, int(t.max_hp * float(mv.heal)))
-			amt = IQSky.heal_amount(m, amt)
-			heal_hp(t, amt)
-			_msg("%s recovered %d HP!" % [_nm(t), amt])
+			for _i in (2 if twice and float(mv.heal) < 1.0 else 1):
+				var amt := maxi(1, int(t.max_hp * float(mv.heal)))
+				amt = IQSky.heal_amount(m, amt)
+				heal_hp(t, amt)
+				_msg("%s recovered %d HP!" % [_nm(t), amt])
 			Audio.sfx("heal")
 			did = true
 			if mv.name == "Rest":
@@ -2617,7 +2668,7 @@ func _status_move(m: Mon, mv: Dictionary, targets: Array) -> void:
 			did = await StatusMoves.run(self, m, t, mv) or did
 		elif mv.has("eff"):
 			did = _apply_effs(m, t, mv.eff, true) or did
-			if AbilityFx.has(m, "prankster"):           # Remixed: status moves work twice
+			if twice:
 				_apply_effs(m, t, mv.eff, true)
 		if not did:
 			_msg("Nothing happened to %s." % _nm(t))
@@ -2629,7 +2680,7 @@ func _secondary(m: Mon, t: Mon, mv: Dictionary) -> void:
 	var e = mv.eff
 	var ch := float(e.get("ch", 1.0)) if e is Dictionary else 1.0
 	ch = AbilityFx.secondary_chance(m, ch)           # Serene Grace
-	if AbilityFx.has(m, "sheer force"):              # Remixed: more power, no added effects
+	if AbilityFx.has(m, "sheer force"):              # Rescue Team DX: more power, no added effects
 		return
 	if AbilityFx.blocks_secondary(m, t):             # Shield Dust
 		return
@@ -2691,6 +2742,10 @@ func _apply_eff(m: Mon, t: Mon, e: Dictionary, guaranteed: bool) -> bool:
 		if key == "leech_seed":
 			t.set_meta("leech_seed_by", m.uid)
 		_msg("%s %s!" % [_nm(t), STATUS_NAMES.get(key, "was affected")])
+		if key in ["cringe", "cross_eyed"]:
+			AbilityFx.steadfast(self, t)
+		if key in ["poison", "badpoison"] and m != t and AbilityFx.has(m, "poison puppeteer") and not t.has_status("confused"):
+			_apply_eff(m, t, {"status": "confuse"}, false)   # Poison Puppeteer
 		AbilityFx.synchronize(self, t, key, turns)
 		if t.visual and key == "sleep":
 			t.visual.play("Idle")
@@ -2699,6 +2754,9 @@ func _apply_eff(m: Mon, t: Mon, e: Dictionary, guaranteed: bool) -> bool:
 		var who := t if e.has("tgt") else m
 		var k: String = e.get("tgt", e.get("self", "atk"))
 		var stv := AbilityFx.stat_change(who, int(e.get("st", -1)))      # Simple / Contrary
+		if stv < 0 and who != m and AbilityFx.has(who, "mirror armor") and not AbilityFx.has(m, "mirror armor"):
+			_msg("%s's Mirror Armor bounced it back!" % _nm(who))
+			who = m                                      # Mirror Armor: the drop lands on the one lowering it
 		if stv < 0 and who != m and who.has_status("mist"):
 			_msg("%s is protected by mist!" % _nm(who))           # IsProtectedFromStatDrops
 			return false
@@ -2741,7 +2799,16 @@ func _hurt(t: Mon, dmg: int, by: Mon, anim := true, crit := false, eff := 2) -> 
 	if dmg >= t.hp and t.hp > 1 and by != null and by != t and EosItems.endure(t, fs.rng):
 		dmg = t.hp - 1
 		_msg("%s held on thanks to its item!" % _nm(t))
+	var hp_before := t.hp
+	t.set_meta("hp_before", hp_before)              # Innards Out
 	t.hp = maxi(0, t.hp - dmg)
+	if dmg > 0:
+		AbilityFx.illusion_break(self, t)
+		AbilityFx.wimp_out(self, t, hp_before)
+		if by != null and by != t:
+			t.set_meta("last_hit_by", by.uid)       # Analytic / Metal Burst
+			t.set_meta("last_dmg", dmg)
+			t.set_meta("last_hit_turn", fs.turn)
 	HeldItems.on_damaged(self, t, dmg)
 	if test_invincible and t.hp == 0 and fs.team().has(t):
 		t.hp = t.max_hp      # tests only: the team can't faint
@@ -2833,6 +2900,8 @@ func faint(t: Mon, killer: Mon) -> void:
 			var leftover := "plainseed" if sid == "reviver" and DB.items.has("plainseed") else ""
 			if seed_i == -1:
 				t.held = leftover
+				if leftover == "":
+					AbilityFx.symbiosis(self, t)
 			elif leftover != "":
 				Game.bag[seed_i] = {"id": leftover, "n": 1}
 			else:
@@ -2858,7 +2927,12 @@ func faint(t: Mon, killer: Mon) -> void:
 			return
 	if not t.get_meta("went_away", false):
 		_msg("%s fainted!" % _nm(t))
-	AbilityFx.on_faint(self, t, killer)              # Aftermath / Moxie
+	if t.is_team():
+		set_meta("team_fainted", int(get_meta("team_fainted", 0)) + 1)     # Supreme Overlord
+	else:
+		fs.set_meta("foes_fainted", int(fs.get_meta("foes_fainted", 0)) + 1)
+	await AbilityFx.on_faint(self, t, killer)        # Aftermath / Moxie
+	AbilityFx.soul_heart(self, t)
 	EosItems.on_ko(self, t, killer)                  # Amulet Coin and money exclusives
 	if t.visual and not (_quiet and not _on_screen(t.pos)):
 		# Pokémon with a Faint anim play it to the end, then fade; the others (most of them) hold their Hurt
@@ -2919,7 +2993,7 @@ func recruit_rate(r: Mon, t: Mon) -> int:
 	var rate := int(DB.species.get(t.sp, {}).get("recruit", 0))
 	if r == null:
 		return rate
-	if r.held == "friendbow":
+	if Combat.holds(r, "friendbow"):
 		rate += 100
 	rate += EosItems.recruit_bonus(r, t)                # Golden Mask, Amber Tear, the EoS instruments
 	rate += IQSky.recruit_bonus(fs.leader)
@@ -3070,7 +3144,7 @@ func try_recruit(r: Mon, t: Mon) -> bool:
 	# Recruit rate (the roll used to leave the launcher's boost out, so a "100%" Pokémon could still not join)
 	rate = recruit_rate(r, t)
 	var missed := fs.rng.randi_range(0, 999) >= rate
-	if missed and r.held == "friendbow" and not LCFG.red_part("friendbow"):
+	if missed and Combat.holds(r, "friendbow") and not LCFG.red_part("friendbow"):
 		missed = fs.rng.randi_range(0, 999) >= rate     # Game page "Friend Bow: Two rolls" (Red: one)
 	if missed:
 		return false
@@ -3116,7 +3190,7 @@ func try_recruit(r: Mon, t: Mon) -> bool:
 	else:
 		AdventureLog.add("joined")             # IncrementAdventureNumJoined
 	Awaken.revert(t)
-	t.set_meta("entry", {"shiny": Shiny.is_shiny(t), "sp": t.sp, "name": t.name, "level": t.level, "exp": t.exp, "moves": t.moves.duplicate(true), "iq": 0, "held": "", "bonus": {}, "area": Services.area_of(t.sp)})
+	t.set_meta("entry", {"shiny": Shiny.is_shiny(t), "sp": t.sp, "name": t.name, "level": t.level, "exp": t.exp, "moves": t.moves.duplicate(true), "iq": 0, "held": "", "bonus": {}, "area": Services.area_of(t.sp), "ab_i": t.get_meta("ab_i", [])})
 	team_mons.append(t)
 	mem.erase(t.uid)
 	if t.visual:
@@ -3263,6 +3337,8 @@ func next_floor() -> void:
 	EosItems.fs = fs
 	for tm_ in fs.team():
 		EosItems.floor_start(self, tm_)
+		AbilityFx.regenerator(self, tm_)
+		tm_.set_meta("arrived_turn", fs.turn)        # Stakeout
 
 func _end(res: String) -> void:
 	if result_sent:
@@ -3850,6 +3926,7 @@ func _item_commands(pg: Dictionary, idx: int, win: Control) -> bool:
 		"pickup":
 			var it2: Dictionary = fs.items[L.pos]
 			if id == "poke":
+				it2.n = EosItems.poke_amount(self, int(it2.n))      # Amulet Coin
 				Game.money += int(it2.n)
 				Audio.sfx("coin")
 				_msg("Picked up %d Poké." % int(it2.n))
@@ -3973,6 +4050,9 @@ func _use_item_id(m: Mon, id: String, announce := true) -> void:
 				_msg("%s is too nervous to eat Berries!" % _nm(m))
 				Game.bag_add(id)
 				return
+		AbilityFx.cheek_pouch(self, m)
+		m.set_meta("eating_berry", true)               # Ripen (cleared when the item is done)
+		AbilityFx.harvest(self, m, id)
 	if m.visual:
 		m.visual.play("Eat")
 	if announce:
@@ -4118,25 +4198,6 @@ func _item_effect(user: Mon, m: Mon, id: String, thrown: bool) -> void:
 			_set_item_status(m, "cross_eyed", 10, "%s became cross-eyed!")
 			return
 		"ginseng":
-			if MoveGrowth.enabled():
-				# Remixed's Move Growth: Ginseng gives Move Exp. to the topmost growing move
-				var top := ""
-				for mv0 in m.moves:
-					if MoveGrowth.grows(str(mv0.name)):
-						top = str(mv0.name)
-						break
-				if top == "":
-					_msg("But nothing happened.")
-					return
-				var lucky := fs.rng.randi_range(0, 99) < 12
-				if lucky:
-					_msg("Lucky! The move got a lot stronger!")
-				var lv := MoveGrowth.add_exp(top, MoveGrowth.GINSENG_LUCKY_EXP if lucky else MoveGrowth.GINSENG_EXP)
-				_msg("[color=#7fe0ff]%s[/color] got stronger!" % top)
-				if lv > 0:
-					MoveGrowth.sync_all(self)
-					_msg("[color=#7fe0ff]%s[/color] grew to Lv. %d!" % [top, lv])
-				return
 			var up := 3 if fs.rng.randi_range(0, 99) < 12 else 1      # gGinsengPlus3BoostChance
 			var boosted := false
 			if m.is_leader:
@@ -4156,6 +4217,8 @@ func _item_effect(user: Mon, m: Mon, id: String, thrown: bool) -> void:
 			_eat_food(m, float(I.get("v", 50)), int(float(I.get("v", 50)) / 10))
 		"grimy":
 			_eat_food(m, 30.0, 0)
+			if IQSky.grimy_resists(m, fs.rng):
+				return
 			match fs.rng.randi_range(0, 4):
 				0: _set_item_status(m, "poison", 20, "%s was poisoned!")
 				1: _set_item_status(m, "shadow_hold", 6, "%s is immobilized!")
@@ -4301,6 +4364,8 @@ func _set_item_status(m: Mon, key: String, turns: int, text: String) -> void:
 		return
 	m.status[key] = TurnRules.red_turns(key, fs.rng, m, turns)
 	_msg(text % _nm(m))
+	if key == "cross_eyed":
+		AbilityFx.steadfast(self, m)
 
 ## Using an Orb: it does its move (Red: the orb's moveID) in the direction the user faces, without PP.
 func use_orb(m: Mon, id: String) -> void:
@@ -4425,6 +4490,8 @@ func _drop_thrown(id: String, at: Vector2i) -> void:
 						q = c
 	if q.x < 0:
 		_msg("The %s disappeared..." % DB.item_name(id))
+		return
+	if AbilityFx.ball_fetch(self, id, q):
 		return
 	fs.items[q] = {"id": id, "n": 1, "price": 0}
 	obj_layer.queue_redraw()
@@ -4803,7 +4870,7 @@ func _draw_map() -> void:
 func _nm(m: Mon) -> String:
 	if m == null:
 		return "?"
-	return ("[color=#ffdc4a]%s[/color]" if m.is_team() else "[color=#7fe0ff]%s[/color]") % m.name
+	return ("[color=#ffdc4a]%s[/color]" if m.is_team() else "[color=#7fe0ff]%s[/color]") % str(m.get_meta("illusion_name", m.name))
 
 func _msg(t: String) -> void:
 	var t0 := Time.get_ticks_usec()
@@ -5442,6 +5509,7 @@ func _test_story_floor() -> bool:
 func heal_hp(t: Mon, amt: int) -> int:
 	if t == null or amt <= 0:
 		return 0
+	amt = AbilityFx.ripen_heal(t, amt)
 	var before := t.hp
 	t.hp = mini(t.max_hp, t.hp + amt)
 	var got := t.hp - before

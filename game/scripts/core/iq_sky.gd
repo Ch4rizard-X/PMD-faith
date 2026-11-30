@@ -24,8 +24,8 @@ const HIT_AND_RUNNER_PCT := 33            # ov10_022C442C (decomp): attacker ign
 const EXTRA_STRIKER_PCT := 33             # chosen
 const WISE_HEALER_PCT := 15               # WISE_HEALER_PERCENTAGE (decomp)
 const POWER_PITCHER_MUL := 1.5            # POWER_PITCHER_DAMAGE_MULTIPLIER (decomp)
-const SURVIVALIST_MUL := 1.5              # chosen
-const GRIMY_RESIST_PCT := 50              # ApplyGrimyFoodEffect (decomp)
+const SURVIVALIST_MUL := 1.1              # TryIncreaseBelly: + ov10_022C44B0 (10) percent
+const GRIMY_RESIST_PCT := 60              # ApplyGrimyFoodEffect: ov10_022C4680
 const DEEP_BREATHER_PP := 2               # chosen
 const BRICK_TOUGH_HP := 10                # _020A1870 (decomp)
 const MULTITALENT_PP := 5                 # MULTITALENT_PP_BOOST_AMOUNT (decomp)
@@ -366,12 +366,13 @@ static func try_bust_trap(d, m: Mon, p: Vector2i) -> bool:
 	return true
 
 ## Survivalist: Belly filled by food x1.5.
+## Survivalist and the Gluttony ability share this in Explorers of Sky (TryIncreaseBelly / ApplyGrimyFoodEffect).
 static func food_bonus(m, amount: float) -> float:
-	return amount * SURVIVALIST_MUL if has(m, "survivalist") else amount
+	return amount * SURVIVALIST_MUL if (has(m, "survivalist") or AbilityFx.has(m, "gluttony")) else amount
 
-## Survivalist: 50% Grimy Food does nothing bad.
+## Survivalist / Gluttony: 60% Grimy Food does nothing bad.
 static func grimy_resists(m, r: RandomNumberGenerator = null) -> bool:
-	return has(m, "survivalist") and _roll(r, GRIMY_RESIST_PCT)
+	return (has(m, "survivalist") or AbilityFx.has(m, "gluttony")) and _roll(r, GRIMY_RESIST_PCT)
 
 ## Wise Healer: HP healed by moves / items +15%.
 static func heal_amount(m, amount: int) -> int:

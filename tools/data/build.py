@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Stage 1 of the data build: the base tables in game/data/ from the pret/pmd-red decomp, the user's Red ROM, PokeAPI,
-pret/pmd-sky (IQ skill add-ons) and the extracted Explorers of Sky / Remixed ROMs (Remixed numbers for later moves).
+pret/pmd-sky (IQ skill add-ons) and the extracted Explorers of Sky ROM (its numbers for later moves).
 
   species.json growth.json evo.json moves.json items.json types.json   gen_data.py (+ proto.py, proto_tables.py,
                                                                        proto_items.json, pokeapi.py, redsrc.py)
@@ -12,7 +12,7 @@ pret/pmd-sky (IQ skill add-ons) and the extracted Explorers of Sky / Remixed ROM
   red_town_text.json  menu_text.json  kecleon_sets.json                extract_text.py, gen_menu_text.py, kec_sets.py
   item_icons.json + assets/ui/items.png                                icons.py
   game/scripts/core/wonder_mail.gd (generated tables)                  gen_wondermail.py
-Stage 2 (tools/eos, tools/data/convert_remix.py, gen_eos_items.py, gen_extra_spread.py, gen_megas_dx.py) runs afterwards."""
+Stage 2 (tools/eos, tools/data/convert_eos_dungeons.py, gen_eos_items.py, gen_extra_spread.py, gen_megas_dx.py) runs afterwards."""
 import os
 import runpy
 import shutil
@@ -46,7 +46,7 @@ def run(path):
 def main():
     common.need(common.PMDRED, "pret/pmd-red")
     common.need(common.POKEAPI_CSV, "PokeAPI CSV data")
-    # Remixed move numbers (tools/eos/extract.py -> tools/fx/build_data.py); made here if stage 2 has not made them yet
+    # Explorers of Sky move numbers (tools/eos/extract.py -> tools/fx/build_data.py); made here if stage 2 has not made them yet
     if not common.RED_ONLY and not os.path.exists(os.path.join(common.TMP, "eos", "moveanim", "moves_data.json")):
         if not os.path.exists(os.path.join(common.TMP, "eos", "strings_e.json")):
             run(os.path.join(TOOLS, "eos", "extract.py"))

@@ -302,7 +302,7 @@ static func gummi_gain(m, item_id: String) -> int:
 		var v := str(DB.items.get(item_id, {}).get("v", ""))
 		if v == "wonder":
 			return 14
-		if v == "Fairy":                     # Remixed Fairy Gummi: Fairy types love it
+		if v == "Fairy":                     # a Fairy Gummi (none in the game now): Fairy types would love it
 			return 14 if "Fairy" in types_of(m) else 5
 		if v == "rainbow":
 			var best := 0

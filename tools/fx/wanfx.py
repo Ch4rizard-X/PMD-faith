@@ -1,8 +1,8 @@
-"""WAN sprite reader / renderer for EFFECT/effect.bin (byte-identical in vanilla and Remixed)."""
+"""WAN sprite reader / renderer for EFFECT/effect.bin (vanilla Explorers of Sky)."""
 import struct, sys
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'eos'))
-from paths import EOS as _EOS, REMIX as _RX, MOVEANIM, SHEETS, T_EOS, T_RX, common  # noqa: E402
+from paths import EOS as _EOS, MOVEANIM, SHEETS, T_EOS, common  # noqa: E402
 from eoslib import pack_entries
 import numpy as np
 EFFECT=os.path.join(_EOS,'fs','EFFECT','effect.bin')

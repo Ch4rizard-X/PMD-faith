@@ -21,7 +21,9 @@ var _uid := 1
 
 func _ready() -> void:
 	species = _json("species")
+	load("res://scripts/core/own_abilities.gd").apply(species)   # vanilla Sky / main-game abilities
 	moves = _json("moves")
+	load("res://scripts/core/own_moves.gd").apply(moves)   # the remake's numbers for the moves Sky doesn't have
 	items = _json("items")
 	growth = _json("growth")
 	sprites = _json("sprites")
@@ -51,9 +53,12 @@ func use_parts(red: Dictionary) -> void:
 		return
 	red_parts = on
 	species = _json("species")
+	load("res://scripts/core/own_abilities.gd").apply(species)
 	moves = _json("moves")
 	items = _json("items")
 	dungeons = _json("dungeons")
+	if not on.has("moves"):
+		load("res://scripts/core/own_moves.gd").apply(moves)   # the remake's numbers for the moves Sky doesn't have
 	_overlay_red(on)
 	if on.has("fairy"):
 		_no_fairy()                                  # last: also over the Red tables (their later moves have Fairy)
@@ -218,6 +223,35 @@ func default_moves(sp: String, L: int) -> Array:
 		out.append({"name": n, "pp": int(moves[n].pp), "max_pp": int(moves[n].pp), "on": true, "linked": false})
 	return out
 
+## A species' ability pool: its abilities, then its hidden one (data "hab", from own_abilities.gd).
+func ability_pool(sp: String) -> Array:
+	var S: Dictionary = species.get(sp, {})
+	var out: Array = (S.get("ab", []) as Array).duplicate()
+	for a in S.get("hab", []):
+		if not a in out:
+			out.append(a)
+	return out
+
+## Which two of the pool a new Pokémon gets (indices): all of them when there are two or fewer, else two at random.
+func roll_abilities(sp: String) -> Array:
+	var n := ability_pool(sp).size()
+	if n <= 2:
+		return range(n)
+	var a := randi() % n
+	var b := (a + 1 + randi() % (n - 1)) % n
+	return [mini(a, b), maxi(a, b)]
+
+## The abilities at those indices (after an evolution the same slots of the new species' pool).
+func abilities_from(sp: String, ab_i: Array) -> Array:
+	var pool := ability_pool(sp)
+	var out: Array = []
+	for i in ab_i:
+		if int(i) < pool.size() and not pool[int(i)] in out:
+			out.append(pool[int(i)])
+	if out.is_empty() and not pool.is_empty():
+		out = pool.slice(0, 2)
+	return out
+
 func make_mon(sp: String, L: int, side: String, extra := {}) -> Mon:
 	var m := Mon.new()
 	m.uid = _uid
@@ -229,8 +263,13 @@ func make_mon(sp: String, L: int, side: String, extra := {}) -> Mon:
 	m.level = L
 	m.exp = extra.get("exp", exp_at(sp, L))
 	m.types = S.get("types", ["Normal"]).duplicate()
-	var abl: Array = S.get("ab", [])
-	# Red: a Pokémon has both of its abilities at once (EntityInfo.abilities[2])
+	# Red: a Pokémon has both of its abilities at once (EntityInfo.abilities[2]). With a hidden ability the pool can
+	# hold three: the two it has are rolled once (ab_i, kept in its team entry).
+	var ab_i: Array = extra.get("ab_i", [])
+	if ab_i.is_empty():
+		ab_i = roll_abilities(sp)
+	var abl := abilities_from(sp, ab_i)
+	m.set_meta("ab_i", ab_i)
 	m.ability = extra.get("ability", abl[0] if abl.size() > 0 else "")
 	m.ability2 = abl[1] if abl.size() > 1 else ""
 	recalc(m)

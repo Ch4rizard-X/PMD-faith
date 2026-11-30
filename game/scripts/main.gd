@@ -1409,7 +1409,7 @@ func _ready() -> void:
 			await get_tree().create_timer(3.0).timeout
 			BottomScreen.instance.refresh_mode()
 			await get_tree().create_timer(1.0).timeout
-			BottomScreen.hover_item("expshare" if OS.get_cmdline_user_args().has("--es") else "elementalbow")
+			BottomScreen.hover_item("expshare" if OS.get_cmdline_user_args().has("--es") else "kakunascarf")
 			await get_tree().create_timer(1.0).timeout
 			BottomScreen.instance.sub.get_texture().get_image().save_png("user://itemscroll0.png")
 			print("ITEMSCROLL max=", BottomScreen.instance._dh_rows_max)
@@ -5331,7 +5331,7 @@ func _heldtest() -> void:
 		print("HELDTEST ", r)
 	get_tree().quit()
 
-## --abtest: abilities in action (Red's, EoS's and Remixed's)
+## --abtest: abilities in action (Red's, EoS's and the later ones)
 func _abtest() -> void:
 	Game.new_game("0004", "Charmander", "0007", "Squirtle", "Q")
 	start_dungeon("tiny_woods", 0)
@@ -5683,7 +5683,7 @@ func _tickettest() -> void:
 	print("TICKET bag after: ", Game.bag.map(func(b): return DB.item_name(str(b.id))))
 	get_tree().quit()
 
-## --eostest: Explorers of Sky / Remixed items (exclusives in the bag, held effects) and a Remixed dungeon floor
+## --eostest: Explorers of Sky items (exclusives in the bag, held effects) and an Explorers of Sky dungeon floor
 func _eostest() -> void:
 	Game.new_game("0004", "Charmander", "0007", "Squirtle", "Q")
 	start_dungeon("eos_beach_cave", 0)
@@ -5716,7 +5716,7 @@ func _eostest() -> void:
 		var x := d._pick_item(int(d.ddata.floors[0].items))
 		if DB.items.get(x, {}).get("eos_added", 0):
 			got[x] = int(got.get(x, 0)) + 1
-	print("EOSTEST 3000 item rolls on Beach Cave 1F gave %d EoS/Remixed items: %s" % [got.values().reduce(func(a, b): return a + b, 0), str(got.keys().map(func(k): return DB.items[k].name).slice(0, 12))])
+	print("EOSTEST 3000 item rolls on Beach Cave 1F gave %d EoS items: %s" % [got.values().reduce(func(a, b): return a + b, 0), str(got.keys().map(func(k): return DB.items[k].name).slice(0, 12))])
 	get_tree().quit()
 
 ## --jobfloor: a taken rescue job on Tiny Woods 1F: the arrival line shows (+ screenshot)

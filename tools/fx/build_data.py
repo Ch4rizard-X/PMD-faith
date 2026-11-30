@@ -1,12 +1,10 @@
-"""moves_data.json (Remixed waza_p.bin, vanilla for moves Remixed lacks) and learnsets.json (Remixed) -> tmp/eos/moveanim."""
+"""moves_data.json (vanilla Explorers of Sky waza_p.bin) and learnsets.json (vanilla) -> tmp/eos/moveanim."""
 import json, struct
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from tables import MOVEANIM, T_EOS, common, _EOS, _RX
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'eos'))
-from extract import strings
-R=strings(_RX,'replace'); V=common.load_json(os.path.join(T_EOS,'strings_e.json'))
-MB=8173; TB=13770; R_MON=18451
+from tables import MOVEANIM, T_EOS, common, _EOS
+V=common.load_json(os.path.join(T_EOS,'strings_e.json'))
+MB=8173; TB=13770; V_MON=8734
 def u16(d,o): return struct.unpack_from('<H',d,o)[0]
 def decode_ints(d,o):
     out=[]
@@ -37,37 +35,31 @@ def moves_of(path,S):
             flags=dict(affected_by_magic_coat=bool(e[16]),snatchable=bool(e[17]),uses_mouth=bool(e[18]),ai_avoids_frozen_targets=bool(e[19]),usable_while_taunted=bool(e[20]))))
     return d,dp,lp,out
 BAD={'$$$','[M:D1]','','NonRelearnable','??????????','Nothing'}
-rd,rdp,rlp,rmoves=moves_of(os.path.join(_RX,'fs','BALANCE','waza_p.bin'),R)
 vd,vdp,vlp,vmoves=moves_of(os.path.join(_EOS,'fs','BALANCE','waza_p.bin'),V)
-data={}; rxn=set()
-for m in rmoves:
-    nm=R[MB+m['id']]
-    if nm in BAD: continue
-    m=dict(m,src='remixed'); key=nm if nm not in data else f"{nm} #{m['id']}"
-    data[key]=m; rxn.add(nm)
+data={}
 for m in vmoves:
     nm=V[MB+m['id']]
-    if nm in BAD or nm in rxn: continue
-    data[nm]=dict(m,src='vanilla',note='Not in Explorers Remixed (by name); vanilla EoS data')
+    if nm in BAD: continue
+    data[nm if nm not in data else f"{nm} #{m['id']}"]=dict(m,src='vanilla')
 json.dump(data,open(common.p(os.path.join(MOVEANIM,'moves_data.json')),'w'),indent=1,ensure_ascii=False)
 print('moves_data',len(data))
 # learnsets
-md=open(os.path.join(_RX,'fs','BALANCE','monster.md'),'rb').read(); cnt=struct.unpack_from('<I',md,4)[0]
+md=open(os.path.join(_EOS,'fs','BALANCE','monster.md'),'rb').read(); cnt=struct.unpack_from('<I',md,4)[0]
 ls={}; n=0
-def mname(i): return R[MB+i] if 0<i<559 else f'move_{i}'
+def mname(i): return V[MB+i] if 0<i<559 else f'move_{i}'
 for i in range(cnt):
-    o=rlp+12*i
-    if o>=rdp: break
-    pl,pt,pe=struct.unpack_from('<III',rd,o)
+    o=vlp+12*i
+    if o>=vdp: break
+    pl,pt,pe=struct.unpack_from('<III',vd,o)
     if pl==0xAAAAAAAA: break
-    lv=decode_ints(rd,pl) if pl else []
+    lv=decode_ints(vd,pl) if pl else []
     lvl=[dict(move=mname(lv[k]),move_id=lv[k],level=lv[k+1]) for k in range(0,len(lv)-1,2)]
-    tm=[mname(x) for x in (decode_ints(rd,pt) if pt else [])]
-    egg=[mname(x) for x in (decode_ints(rd,pe) if pe else [])]
+    tm=[mname(x) for x in (decode_ints(vd,pt) if pt else [])]
+    egg=[mname(x) for x in (decode_ints(vd,pe) if pe else [])]
     if not (lvl or tm or egg): continue
     entid,unk,dex=struct.unpack_from('<HHH',md,8+68*i)
     gender=md[8+68*i+0x12]
-    ls.setdefault(str(dex),[]).append(dict(md_index=i,entity_id=entid,name=R[R_MON+i] if R_MON+i<len(R) else None,gender=gender,level_up=lvl,tm_hm=tm,egg=egg))
+    ls.setdefault(str(dex),[]).append(dict(md_index=i,entity_id=entid,name=V[V_MON+i] if V_MON+i<len(V) else None,gender=gender,level_up=lvl,tm_hm=tm,egg=egg))
     n+=1
 json.dump(ls,open(os.path.join(MOVEANIM,'learnsets.json'),'w'),indent=1,ensure_ascii=False)
 print('learnsets entries',n,'dex keys',len(ls))

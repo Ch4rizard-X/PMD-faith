@@ -163,8 +163,25 @@ static func _norm(s: String) -> String:
 static func st(m: Mon, k: String) -> int:
 	return int(m.status.get(k, 0))
 
+## Mold Breaker (Explorers of Sky): while a Pokémon with it uses a move, the abilities Explorers of Sky checks
+## with DefenderAbilityIsActive don't work for anyone else (pret/pmd-sky: type_effectiveness.c,
+## overlay_29_0230A994.c and the calls in overlay 29). Set by Dungeon.do_attack.
+static var mold_user: Mon = null
+const MOLD_BREAKABLE := ["stench", "thickfat", "arenatrap", "intimidate", "hypercutter", "shadowtag", "battlearmor",
+	"sturdy", "suctioncups", "clearbody", "roughskin", "shellarmor", "limber", "magnetpull", "whitesmoke", "sandveil",
+	"keeneye", "innerfocus", "static", "voltabsorb", "waterabsorb", "poisonpoint", "oblivious", "runaway", "stickyhold",
+	"earlybird", "marvelscale", "wonderguard", "insomnia", "levitate", "pressure", "liquidooze", "soundproof",
+	"effectspore", "flamebody", "owntempo", "magmaarmor", "waterveil", "cutecharm", "immunity", "flashfire",
+	"vitalspirit", "shielddust", "dryskin", "heatproof", "unaware", "solidrock", "filter", "tangledfeet", "motordrive",
+	"noguard", "aftermath", "snowcloak", "leafguard"]
+
+static func mold_ignores(m: Mon, want: String) -> bool:
+	return mold_user != null and m != mold_user and want in MOLD_BREAKABLE
+
 static func ability_is(m: Mon, a: String) -> bool:           # AbilityIsActive (no Gastro Acid in Red)
 	var want := _norm(a)
+	if mold_ignores(m, want):
+		return false
 	if _norm(m.ability) == want:
 		return true
 	var a2 = m.get("ability2")
@@ -174,7 +191,9 @@ static func is_type(m: Mon, t: String) -> bool:              # MonsterIsType
 	return t in m.types
 
 static func holds(m: Mon, item: String) -> bool:             # HasHeldItem
-	return _norm(m.held) == _norm(item)
+	if _norm(m.held) != _norm(item):
+		return false
+	return not (_norm(item) in Combat.KLUTZ_BLOCKS and ability_is(m, "klutz"))   # Klutz: drawback-only items
 
 ## IqSkillIsEnabled. Wild Pokémon get Status Checker, PP Checker, Item Catcher, Self-Curer (bosses) and
 ## Item Master (Lv >= 16) -- LoadIQSkills (dungeon_logic.c). Team members use m.iq_skills.
