@@ -9,7 +9,7 @@ static var fx: Dictionary = {}
 static var moves: Dictionary = {}
 static var _loaded := false
 
-const ALIAS := {"vicegrip": "vicegrip", "highjumpkick": "hijumpkick", "excavate": "dig",
+const ALIAS := {"vicegrip": "vicegrip", "visegrip": "vicegrip", "highjumpkick": "hijumpkick", "excavate": "dig",
 	"judgment": "judgement", "spinslash": "nightslash"}
 ## Fallback per type: [special/status, physical]. The first name that has an entry is used.
 const BY_TYPE := {

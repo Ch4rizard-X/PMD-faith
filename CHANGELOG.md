@@ -3,6 +3,12 @@
 Patch notes for every version of the engine, newest first. Version numbers match the Android builds.
 Everything listed here is code; the game's graphics, music and data are built from your own ROMs (see [SETUP.md](SETUP.md)).
 
+## v0.8.48 (2 Dec 2026)
+
+- **30 more moves made after Explorers of Sky get their own animations,** built from Explorers of Sky's and Red's effects, often mixed (scripts/core/own_moves.gd): Electro Ball, Round, Clear Smog, Stored Power, Heal Pulse, Shift Gear, Circle Throw, Retaliate, Final Gambit, Inferno, Frost Breath, Electroweb, Drill Run, Horn Leech, Heat Crash, Razor Shell, Cotton Guard, Night Daze, Leaf Tornado (the tornado and the leaves together), Psystrike (ends in a physical hit, like Psyshock), Tail Slap, Gear Grind, Searing Shot, Techno Blast, Relic Song, Secret Sword, Glaciate, Fiery Dance, Icicle Crash, and Bolt Strike, Zekrom's signature move, with a long charge-up and a big electric finale on the target.
+- Low Sweep's animation now kicks at the target's feet with Bulldoze's ground shake.
+- Vise Grip (the newer spelling) plays Vice Grip's animation.
+
 ## v0.8.47 (1 Dec 2026)
 
 - **Fix: Meteor Cave's stairs could stay hidden for good.** The stairs only came back when one of Deoxys's formes was beaten, but game data built before v0.8.46 lists plain Deoxys in Meteor Cave, so there was no forme to beat. Now a plain Deoxys on Meteor Cave floors 1-19 also takes the Attack, Defense or Speed Forme (a third each, as Red's list has them), as a look on the Normal Forme with the forme's stat changes, so beating it opens the stairs. With new data (a new setup), the formes are their own Pokémon as before.
