@@ -277,6 +277,27 @@ static func play(dg: Node, m: Mon, move_name: String, mv: Dictionary, d: int, ta
 	var e := entry_for(move_name, mv)
 	if e.is_empty():
 		return
+	await play_entry(dg, m, e, mv, d, targets)
+
+## "spray" steps: how many embers and how far (px) the ring spreads.
+const SPRAY_N := 12
+const SPRAY_R := 30.0
+
+## Red's effect data (data/red_move_fx.json) for steps that use Red's drawing of an effect ("src": "red"),
+## whatever the Move animations part is set to.
+static func _red_data() -> bool:
+	if not _red_loaded:
+		_red_loaded = true
+		if FileAccess.file_exists("res://data/red_move_fx.json"):
+			var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/red_move_fx.json"))
+			if d is Dictionary:
+				red = d
+	return not red.is_empty()
+
+## Plays one animation entry ({ua, ppf, s: [steps]}). A step with "src": "red" uses Red's drawing of its effect
+## (assets/fx_red), otherwise Explorers of Sky's (assets/fx); the effect numbers are the same in both games.
+static func play_entry(dg: Node, m: Mon, e: Dictionary, mv: Dictionary, d: int, targets: Array) -> void:
+	_load()
 	var ua := str(e.get("ua", ""))
 	if ua != "" and m.visual.man.get("anims", {}).has(ua):
 		m.visual.play(ua)
@@ -290,6 +311,9 @@ static func play(dg: Node, m: Mon, move_name: String, mv: Dictionary, d: int, ta
 	for st in steps:
 		if Time.get_ticks_msec() > t_end:
 			break
+		if str(st.get("src", "")) == "red":
+			await _red_step(dg, m, e, st, d, targets, first_t)
+			continue
 		var fid := str(int(st.get("fx", -1)))
 		if not fx.has(fid):
 			continue
@@ -324,6 +348,25 @@ static func play(dg: Node, m: Mon, move_name: String, mv: Dictionary, d: int, ta
 				tw.tween_property(n, "position", to, secs)
 				await tw.finished
 				n.queue_free()
+			"main":                      # only on the Pokémon hit first
+				if first_t:
+					var n := _sprite_node(dg, tex, frames, false, _anchor(first_t, att))
+					if blocking:
+						await n.done
+			"spray":                     # embers spreading out from the first Pokémon hit in an even ring
+				if first_t == null:
+					continue
+				var from: Vector2 = _anchor(first_t, att)
+				var tw: Tween = null
+				for k in SPRAY_N:
+					var n := _sprite_node(dg, tex, frames, true, from)
+					n.scale *= 0.75
+					var to := from + Vector2.from_angle(TAU * k / SPRAY_N) * Vector2(SPRAY_R, SPRAY_R * MonSprite.fig_k)
+					tw = dg.create_tween()
+					tw.tween_property(n, "position", to, 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+					tw.tween_callback(n.queue_free)
+				if tw and blocking:
+					await tw.finished
 			"target":
 				var last: FxNode = null
 				var shown := 0
@@ -340,6 +383,41 @@ static func play(dg: Node, m: Mon, move_name: String, mv: Dictionary, d: int, ta
 				var n := _sprite_node(dg, tex, frames, false, _anchor(m, att))
 				if blocking:
 					await n.done
+
+## One step drawn with Red's version of the effect: on the user, flying to the first target, or on each target.
+static func _red_step(dg: Node, m: Mon, e: Dictionary, st: Dictionary, d: int, targets: Array, first_t: Mon) -> void:
+	if not _red_data():
+		return
+	var eid := int(st.get("fx", -1))
+	var blocking := bool(st.get("b", true))
+	match str(st.get("r", "target")):
+		"projectile":
+			var from: Vector2 = _anchor(m, "center")
+			var to: Vector2 = _anchor(first_t, "center") if first_t else from + Vector2(DB.DIRS[d]) * 24.0 * 4.0
+			var n := _red_node(dg, eid, m, d, true)
+			if n == null:
+				return
+			n.position = from
+			var ppf := maxf(1.0, float(e.get("ppf", 4)))
+			var tw := dg.create_tween()
+			tw.tween_property(n, "position", to, clampf(from.distance_to(to) / (ppf * 60.0), 0.08, 1.2))
+			await tw.finished
+			if is_instance_valid(n):
+				n.queue_free()
+		"target":
+			var last: FxNode = null
+			var shown := 0
+			for t in targets:
+				if t == null or t.visual == null or shown >= 6:
+					continue
+				last = _red_node(dg, eid, t, d, false, shown > 0)
+				shown += 1
+			if last and blocking:
+				await last.done
+		_:
+			var n := _red_node(dg, eid, m, d)
+			if n and blocking:
+				await n.done
 
 static func _frames(F: Dictionary, dir: int) -> Array:
 	var a: Dictionary = F.get("a", {})

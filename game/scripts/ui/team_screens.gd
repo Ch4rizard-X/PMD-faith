@@ -999,7 +999,7 @@ static func _move_parts(n: String) -> Array:
 		rng = {"front": "Foe in front", "front_corners": "Foe in front, cuts corners", "line": "Straight line", "room": "Foes in room",
 			"user": "User", "two_tiles": "Foe up to 2 tiles ahead", "team_room": "Allies in room", "room_all": "All Pokémon in room",
 			"adjacent": "Foes within 1-tile range", "floor_all": "Pokémon on floor", "team_floor": "Members on floor", "floor_foes": "Foes on floor",
-			"front_spread": "3 tiles diagonally and in front", "wall": "Wall", "items": "Items", "special": "Special", "floor": "Floor"}.get(str(d.get("r", "front")), "Special")
+			"front_spread": "3 tiles diagonally and in front", "splash": "Foe in front and foes next to it", "wall": "Wall", "items": "Items", "special": "Special", "floor": "Floor"}.get(str(d.get("r", "front")), "Special")
 	var pw := int(d.get("p", 0))
 	var acc := int(d.get("a1", 100))
 	var parts: Array = [UITheme.red_text(desc), "\n\n"]

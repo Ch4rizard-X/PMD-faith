@@ -40,7 +40,7 @@ static func fig_point(v, local: Vector2) -> Vector2:
 func setup(m: Mon) -> void:
 	mon = m
 	m.visual = self
-	set_species(str(m.get_meta("illusion_sp", m.sp)))       # Illusion: looks like another Pokémon
+	set_species(str(m.get_meta("illusion_sp", m.get_meta("deoxys_look", m.sp))))   # Illusion: looks like another Pokémon
 	z_index = 2
 
 func set_species(sp: String) -> void:
@@ -174,6 +174,8 @@ func _draw() -> void:
 	var mod := Color(1, 1, 1, fade)
 	if flash > 0.0:
 		mod = Color(1.0 + flash, 1.0 + flash, 1.0 + flash, fade)
+	if mon and not mon.is_team() and TurnRules.deoxys_form(mon) != "":
+		mod.a *= 0.5                  # Red: a wild Deoxys Forme is see-through (sprite mask 0x400, blend 8/8)
 	if Awaken.is_awake(mon):          # DX: an Awakened Pokémon glows
 		var pl := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 160.0)
 		mod = Color(mod.r * (1.0 + 0.45 * pl), mod.g * (1.0 + 0.3 * pl), mod.b * (1.0 - 0.15 * pl), mod.a)

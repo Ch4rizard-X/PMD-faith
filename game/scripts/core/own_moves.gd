@@ -114,6 +114,11 @@ const MOVES := {
 ## Animations for these moves, built from Explorers of Sky's own effects (data/fx.json from the vanilla ROM has every
 ## one). Hyper Voice, Beat Up and Pounce are Explorers of Sky moves with the remake's own animation.
 const FX := {
+	# Moves that had no animation of their own, built from Explorers of Sky's and Red's effects ("src": "red" = Red's
+	# drawing of the effect); approved one by one.
+	"honeclaws": {"n": "Hone Claws", "ua": "Attack", "ppf": 3, "s": [{"fx": 22, "r": "charge", "w": "user", "at": "head", "d": 1, "b": true, "l": false}, {"fx": 159, "r": "user", "w": "user", "at": "center", "d": 1, "b": true, "l": false}]},
+	"babydolleyes": {"n": "Baby-Doll Eyes", "ua": "Idle", "ppf": 3, "s": [{"fx": 15, "r": "user", "w": "user", "at": "head", "d": 1, "b": true, "l": false}, {"fx": 15, "r": "target", "w": "target", "at": "head", "d": 0, "b": true, "l": false}]},
+	"smackdown": {"n": "Smack Down", "ua": "Shoot", "ppf": 3, "s": [{"src": "red", "fx": 22, "r": "charge", "b": true}, {"src": "red", "fx": 53, "r": "target", "b": true}]},
 	"hypervoice": {"n": "Hyper Voice", "ua": "Shoot", "ppf": 2, "s": [{"fx": 473, "r": "charge", "w": "user", "at": "head", "d": 1, "b": true, "l": false}, {"fx": 10, "r": "projectile", "w": "projectile", "at": "head", "d": 1, "b": true, "l": false}]},
 	"beatup": {"n": "Beat Up", "ua": "Attack", "ppf": 6, "s": [{"fx": 50, "r": "user", "w": "user", "at": "center", "d": 1, "b": true, "l": false}, {"fx": 127, "r": "projectile", "w": "projectile", "at": "center", "d": 1, "b": true, "l": false}]},
 	"pounce": {"n": "Pounce", "ua": "Attack", "ppf": 3, "s": [{"fx": 22, "r": "charge", "w": "user", "at": "none", "d": 1, "b": true, "l": false}, {"fx": 49, "r": "target", "w": "target", "at": "none", "d": 0, "b": true, "l": false}]},
@@ -154,10 +159,21 @@ const FX := {
 	"purify": {"n": "Purify", "ua": "Rotate", "ppf": 2, "s": [{"fx": 222, "r": "charge", "w": "screen", "at": "screen", "d": -1, "b": false, "l": false}, {"fx": 673, "r": "projectile", "w": "projectile", "at": "center", "d": 1, "b": true, "l": true}, {"fx": 48, "r": "target", "w": "target", "at": "center", "d": 0, "b": true, "l": false}]},
 	"accelerock": {"n": "Accelerock", "ua": "Attack", "ppf": 3, "s": [{"fx": 22, "r": "charge", "w": "user", "at": "center", "d": 1, "b": true, "l": false}, {"fx": 352, "r": "target", "w": "target", "at": "center", "d": 0, "b": true, "l": false}]},
 	"liquidation": {"n": "Liquidation", "ua": "Charge", "ppf": 3, "s": [{"fx": 22, "r": "charge", "w": "user", "at": "none", "d": 1, "b": true, "l": false}, {"fx": 451, "r": "user", "w": "user", "at": "none", "d": 1, "b": true, "l": false}, {"fx": 452, "r": "target", "w": "target", "at": "none", "d": 0, "b": true, "l": false}]},
+	"heavyslam": {"n":"Heavy Slam", "ua":"Attack", "ppf":3, "s":[{"fx":22,"r":"charge","w":"user","at":"head","d":1,"b":true,"l":false},{"fx":450,"r":"target","w":"target","at":"center","d":0,"b":true,"l":false}]},
+	"playnice": {"n":"Play Nice", "ua":"Idle", "ppf":3, "s":[{"fx":22,"r":"charge","w":"user","at":"head","d":1,"b":true,"l":false},{"fx":312,"r":"target","w":"target","at":"head","d":0,"b":true,"l":false}]},
+	"incinerate": {"n":"Incinerate", "ua":"Shoot", "ppf":6, "s":[{"fx":21,"r":"user","w":"user","at":"head","d":1,"b":true,"l":false},{"fx":79,"r":"projectile","w":"projectile","at":"head","d":1,"b":true,"l":true},{"fx":74,"r":"main","w":"target","at":"center","d":0,"b":false,"l":false},{"fx":137,"r":"spray","w":"projectile","at":"center","d":0,"b":true,"l":true}]},
 	"breakingswipe": {"n": "Breaking Swipe", "ua": "Swing", "ppf": 3, "s": [{"fx": 22, "r": "charge", "w": "user", "at": "center", "d": 1, "b": true, "l": false}]},
 }
 
+## The remake's own range for moves after Explorers of Sky that hit in a way no Red/Sky range does.
+## "splash": the foe in front and the foes next to it (dungeon.gd targets_for).
+const RANGES := {"Incinerate": "splash"}
+
 static func apply(moves: Dictionary) -> void:
+	for k in RANGES:
+		if moves.has(k):
+			moves[k]["r"] = RANGES[k]
+			moves[k].erase("range_id")
 	for k in MOVES:
 		if not moves.has(k):
 			continue

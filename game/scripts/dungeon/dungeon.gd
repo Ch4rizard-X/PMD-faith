@@ -41,6 +41,8 @@ var belly_max := 100
 var busy := false
 var menu_open := false
 var spawn_timer := 0
+const METEOR_CAVE := "meteor_cave"
+const METEOR_CAVE_DENSITY := 6
 var wind_state := {}
 var belly_state := {"belly": 100.0}
 var rng := RandomNumberGenerator.new()
@@ -196,6 +198,10 @@ func build_floor() -> void:
 	eos_arena = {}
 	if int(fdata.get("eos_fixed", 0)) > 0:
 		eos_arena = eos_fixed_data().get(str(int(fdata.eos_fixed)), {})
+	if dkey == METEOR_CAVE and fixed_no == 0 and int(props.get("enemyDensity", 0)) == 255:
+		# Red stores 255 here because its only Pokémon is the floor's one Deoxys; with the remake's other Pokémon
+		# the floor gets the density of Red's dungeons with the same levels (Desert Region, Southern Cavern: 5-6)
+		props["enemyDensity"] = METEOR_CAVE_DENSITY
 	LCFG.scale_props(props)                        # launcher: enemies / items / traps per floor
 	var gen: Dictionary = DungeonGen.generate(props, rng.randi()) if eos_arena.is_empty() else _eos_arena_gen(eos_arena, str(fdata.get("eos_secondary", "water")))
 	var arena_key := ""
@@ -242,9 +248,23 @@ func build_floor() -> void:
 		if m.is_leader:
 			fs.leader = m
 		_add_sprite(m)
+	# Red: each floor picks one of Deoxys's four formes for a Deoxys on the team (gDungeon->deoxysForm)
+	var look: String = ["0386", "0386A", "0386D", "0386S"][rng.randi_range(0, 3)]
+	for m in fs.team():
+		if str(m.sp) == "0386":
+			if look == "0386" or not DB.sprites.has(look):
+				m.remove_meta("deoxys_look")
+			else:
+				m.set_meta("deoxys_look", look)
+			if m.visual:
+				m.visual.set_species(str(m.get_meta("illusion_sp", m.get_meta("deoxys_look", m.sp))))
 	# wild Pokémon
 	for p in gen.get("enemies", []):
 		_spawn_wild(p)
+	# Meteor Cave: the stairs stay hidden until one of Deoxys's formes is beaten (deoxysDefeat)
+	if dkey == METEOR_CAVE and fixed_no == 0 and fs.stairs.x >= 0:
+		fs.set_meta("sealed_stairs", fs.stairs)
+		fs.stairs = Vector2i(-1, -1)
 	# boss rooms: the team takes its marked places (sub_80854D4, run by the boss cutscenes' setup):
 	# leader on slot 1, partner on slot 2, the others after, usually a few steps back from the boss
 	_place_team_slots(gen)
@@ -940,8 +960,9 @@ func _spawn_wild(p: Vector2i) -> Mon:
 	var fdata: Dictionary = ddata.floors[floor_i]
 	var pairs: Array = []
 	var mew_ok := mew_can_appear()
+	var deoxys_ok := not bool(fs.get_meta("deoxys_spawned", false))   # one Deoxys a floor (gDungeon->unk37FD)
 	for e in fdata.get("pk", []):
-		if DB.species.has(str(e[0])) and (mew_ok or str(e[0]).substr(0, 4) != "0151"):
+		if DB.species.has(str(e[0])) and (mew_ok or str(e[0]).substr(0, 4) != "0151") and (deoxys_ok or str(e[0]).substr(0, 4) != "0386"):
 			pairs.append([e, int(e[2])])
 	var e = _pick_weighted(pairs)
 	if e == null:
@@ -954,6 +975,8 @@ func _spawn_wild(p: Vector2i) -> Mon:
 		# each form (Unown Relic, Aged Chambers)
 		var forms: Array = DB.species.keys().filter(func(k): return str(k).begins_with("0201"))
 		wsp = str(forms[fs.rng.randi_range(0, forms.size() - 1)])
+	if not TurnRules.wild_body_fits(fs, wsp):
+		return null                                  # Red: no room left for another wild Pokémon (16 body units)
 	var m := DB.make_mon(wsp, Difficulty.wild_level(self, maxi(1, int(e[1]))), "enemy")
 	if Shiny.roll(fs.rng):
 		m.set_meta("shiny", true)                    # DX: a rare shiny
@@ -963,6 +986,8 @@ func _spawn_wild(p: Vector2i) -> Mon:
 	m.facing = rng.randi_range(0, 7)
 	AbilityFx.illusion_spawn(self, m, fdata.get("pk", []))
 	m.set_meta("arrived_turn", fs.turn)              # Stakeout
+	if wsp.substr(0, 4) == "0386":
+		fs.set_meta("deoxys_spawned", true)
 	fs.mons.append(m)
 	_add_sprite(m)
 	return m
@@ -2109,6 +2134,9 @@ func _after_leader_step_i() -> void:
 		if fs == fs0 and not result_sent and fs.traps.has(L.pos):
 			await trigger_trap(L, L.pos)
 	# stairs
+	if fs == fs0 and not result_sent and fs.has_meta("sealed_stairs") and L.pos == fs.get_meta("sealed_stairs"):
+		await _await_lead_walk()
+		_msg("It's impossible to go down the stairs now!")     # Red: Meteor Cave before Deoxys is beaten
 	if fs == fs0 and not result_sent and L.pos == fs.stairs:
 		await _await_lead_walk()
 		if fs == fs0 and not result_sent:
@@ -2540,6 +2568,16 @@ func targets_for(m: Mon, mv: Dictionary, d: int) -> Array:
 					continue
 				if r.begins_with("floor") or _same_area(m, o):
 					out.append(o)
+		"splash":
+			# the remake's Incinerate: the foe in front, then the user's foes standing next to it
+			if fs.can_attack_dir(m.pos, d, m):
+				var o := fs.mon_at(m.pos + dv)
+				if o:
+					out.append(o)
+					for k in 8:
+						var n := fs.mon_at(o.pos + DB.DIRS[k])
+						if n and n != m and n != o and n.hp > 0 and fs.is_foe(m, n):
+							out.append(n)
 		"adjacent", "front_spread":
 			for k in 8:
 				if r == "front_spread" and not (k == d or k == (d + 1) % 8 or k == (d + 7) % 8):
@@ -2864,6 +2902,12 @@ func faint(t: Mon, killer: Mon) -> void:
 				await boss.on_faint(t, true)
 			await _give_ko_exp(exp_team, t)
 			return
+	if not t.is_team() and TurnRules.deoxys_form(t) != "" and fs.has_meta("sealed_stairs"):
+		fs.stairs = fs.get_meta("sealed_stairs")                 # Red: deoxysDefeat
+		fs.remove_meta("sealed_stairs")
+		_msg("Deoxys was a mirage!\nA set of stairs appeared!")
+		voxel_floor()
+		obj_layer.queue_redraw()
 	if t.is_team() and (t.is_leader or t.get_meta("story", false)) and exit_summary.is_empty():
 		exit_summary = _faint_summary(t, killer)
 	# Reviver Seed: one the Pokémon holds is used at once; one in the Toolbox revives the leader at once,

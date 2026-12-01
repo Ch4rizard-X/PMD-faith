@@ -254,7 +254,9 @@ static func speed_stage(m: Mon) -> int:
 		s += 1  # Sky add-on: Time Tripper (CalcSpeedStage)
 	if not m.is_team() and bool(m.get_meta("thief_kecleon", false)):
 		s += 1  # Kecleon chasing a thief (stoleFromKecleon)
-	# TODO(red): apparent weather "snow" for Ice types needs GetApparentWeather; Deoxys-Speed.
+	if deoxys_form(m) == "speed":
+		s += 1  # Deoxys Speed Forme (CalcSpeedStage: apparentID == MONSTER_DEOXYS_SPEED)
+	# TODO(red): apparent weather "snow" for Ice types needs GetApparentWeather.
 	return clampi(s, 0, MAX_SPEED_STAGE)
 
 ## Number of actions m gets during one normal-speed leader turn (4 of Red's 24 sub-turns), counted with
@@ -554,6 +556,33 @@ static func max_wild(fs: FloorState) -> int:
 	if fs == null or fs.monster_house_room < 0 or fs.monster_house_room == 255:
 		return HARD_MAX_WILD if Difficulty.hard() else MAX_WILD_MONS_IN_MONSTER_HOUSE
 	return MAX_WILD_MONS_IN_ROOM
+
+## Red's Deoxys formes (apparentID): "attack" / "defense" / "speed", or "" (Normal or not Deoxys). A Deoxys on the
+## team takes the floor's random forme ("deoxys_look", gDungeon->deoxysForm); wild ones are their own species.
+const DEOXYS_FORMS := {"0386A": "attack", "0386D": "defense", "0386S": "speed"}
+
+static func deoxys_form(m: Mon) -> String:
+	if m == null:
+		return ""
+	return str(DEOXYS_FORMS.get(str(m.get_meta("deoxys_look", m.sp)), ""))
+
+## Red's room for wild Pokémon (DUNGEON_MAX_WILD_POKEMON_BODY_SIZE = 16, sub_804550C): every wild Pokémon takes
+## its body size (monster_data bodySize: 1, 2 or 4) out of 16 units, and SpawnWildMon fails when the new one doesn't fit.
+## This is what keeps Meteor Cave (enemy density 255 in Red's data) to a handful of Deoxys. Remake Hard mode: 20.
+const MAX_WILD_BODY := 16
+
+static func wild_body_fits(fs: FloorState, sp: String) -> bool:
+	if fs == null:
+		return true
+	var used := 0
+	for o in fs.mons:
+		if o.hp > 0 and not o.is_team():
+			used += maxi(1, int(_species_of(str(o.sp)).get("size", 1)))
+	var cap := maxi(MAX_WILD_BODY, HARD_MAX_WILD) if Difficulty.hard() else MAX_WILD_BODY
+	return used + maxi(1, int(_species_of(sp).get("size", 1))) <= cap
+
+static func _species_of(sp: String) -> Dictionary:
+	return DB.species.get(sp, DB.species.get(sp.substr(0, 4), {}))
 
 ## Whether a spawn may happen now (wild count excludes Pokémon standing on unbreakable tiles).
 static func can_spawn(fs: FloorState) -> bool:

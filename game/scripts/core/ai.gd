@@ -99,7 +99,7 @@ const TACTIC_LEVELS := {
 ## Fallback AI targeting for moves that are not in Red's move table (later-generation moves in data/moves.json):
 ## derived from the move's player range "r". Red-native moves always use RED_AI_MOVES below.
 const R_TO_AI_FLAGS := {
-	"front": 0x00, "wall": 0x00, "front_corners": 0x80, "front_spread": 0x10, "adjacent": 0x20,
+	"front": 0x00, "splash": 0x00, "wall": 0x00, "front_corners": 0x80, "front_spread": 0x10, "adjacent": 0x20,
 	"room": 0x30, "room_all": 0x35, "two_tiles": 0x40, "line": 0x50, "floor": 0x60, "floor_foes": 0x60,
 	"floor_all": 0x65, "user": 0x73, "items": 0x73, "team_room": 0x31, "team_floor": 0x61, "special": 0xFF,
 }

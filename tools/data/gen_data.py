@@ -197,6 +197,16 @@ def main():
             u.update({'recruit': d['recruitRate'], 'friend': d['friendArea'].replace('FRIEND_AREA_', '').lower(),
                       'form': uk[5:]})
             species[uk] = u
+    # Deoxys's Attack, Defense and Speed formes (Red monsters 417-419): own learnset, sprite and recruit rate; same base data
+    for i, d in enumerate(mons):
+        dk = redsrc.deoxys_key(i)
+        if dk and '0386' in species:
+            L = learn_by_name.get(norm('Deoxys' + {'A': 'Attack', 'D': 'Defense', 'S': 'Speed'}[dk[4:]]))
+            u = dict(species['0386'])
+            u.update({'learn': [[x['level'], id2move.get(x['move'])] for x in L['levelUpMoves'] if id2move.get(x['move'])],
+                      'tm': [id2move.get(x) for x in L['HMTMMoves'] if id2move.get(x)],
+                      'recruit': d['recruitRate'], 'form': dk[4:], 'base': '0386'})
+            species[dk] = u
     for k, v in RS.items():
         if k in species:
             continue

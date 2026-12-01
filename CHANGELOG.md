@@ -3,6 +3,23 @@
 Patch notes for every version of the engine, newest first. Version numbers match the Android builds.
 Everything listed here is code; the game's graphics, music and data are built from your own ROMs (see [SETUP.md](SETUP.md)).
 
+## v0.8.46 (1 Dec 2026)
+
+- **Fix: Meteor Cave no longer fills up with Deoxys.** Red's data gives Meteor Cave an enemy density of 255, since in Red its only Pokémon is the floor's one Deoxys, so a floor tried to place up to 255 Pokémon. Now:
+  - **Red's limit on wild Pokémon applies everywhere:** each wild Pokémon takes its body size (1, 2 or 4) out of 16 units, and no more can appear once they're used up (sub_804550C). The remake's Hard mode keeps its limit of 20.
+  - **Meteor Cave gets a normal amount of Pokémon:** a density of 6, the same as Red's dungeons with the same levels (Desert Region, Southern Cavern).
+  - **One Deoxys per floor,** as in Red (sub_806AA0C). Once it has appeared, the floor's other spawns pick from the other Pokémon.
+- **Deoxys's Attack, Defense and Speed Formes,** with their Red Rescue Team data (takes a new setup, Change ROMs):
+  - Meteor Cave floors 1-19 have one of the three formes, picked at random (Lv35). The 20F boss stays the Normal Forme.
+  - **The stairs stay hidden until the forme is beaten.** Stepping on their spot says "It's impossible to go down the stairs now!"; beating the forme says "Deoxys was a mirage! A set of stairs appeared!".
+  - Attack Forme: attack +2 stages, defense -2. Defense Forme: attack -2, defense +2. Speed Forme: attack and defense -2, and one extra speed level.
+  - Each forme has its own Red moves (for example Swift, Agility and Extremespeed for the Speed Forme) and can't be recruited.
+  - Wild formes are drawn see-through, as in Red.
+  - A Deoxys on your team takes a random forme each floor in every dungeon, as in Red.
+  - The formes' sprites and portraits come from PMD Sprite Collab (Chunsoft's art).
+- **New move animations** for moves made after Explorers of Sky, built from Explorers of Sky's and Red's effects (scripts/core/own_moves.gd): Hone Claws, Baby-Doll Eyes, Smack Down (Red's effects), Heavy Slam, Play Nice and Incinerate.
+- **Incinerate hits the foe in front and the foes standing next to it,** with a burst on the target and a ring of embers around it. The move's info shows the range as "Foe in front and foes next to it".
+
 ## v0.8.45 (1 Dec 2026)
 
 - **Everything from Explorers Remixed has been removed.** Its ROM is no longer used or asked for, and nothing in the game comes from it anymore: dungeons, items, abilities, move numbers, move animations, Move Growth and the Swap Shop now come from vanilla Explorers of Sky, Rescue Team DX or the remake's own code. The notes below list each part.

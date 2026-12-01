@@ -170,6 +170,11 @@ def unown_key(red_index):
     return {415: "0201UEX", 416: "0201UQU"}.get(red_index)
 
 
+def deoxys_key(red_index):
+    """Species key of Red's Deoxys formes (monster 417-419 = Attack, Defense, Speed), or None. Normal (414) keeps '0386'."""
+    return {417: "0386A", 418: "0386D", 419: "0386S"}.get(red_index)
+
+
 # ---------------------------------------------------------------- Red monster id -> national dex key
 def red_mon_map():
     """{red monster index: '%04d' national dex} (same mapping as tools/ground/gen_ground_extra.py red_mon)."""
@@ -192,5 +197,5 @@ def red_mon_map():
                 if low.startswith(base):
                     k = by_name.get(base)
         if k:
-            out[i] = unown_key(i) or k
+            out[i] = unown_key(i) or deoxys_key(i) or k
     return out

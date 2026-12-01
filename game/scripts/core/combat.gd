@@ -630,9 +630,9 @@ static func calc_damage(att: Mon, def: Mon, mv: Dictionary, rng: RandomNumberGen
 		var atk_stage := int(att.stages.get(split_atk, 10))
 		if from_move and t == "Fire":
 			atk_stage += _st(att, "flash_fire")   # flashFireBoost (0..2)
-		# TODO(red): Deoxys Attack/Defense/Speed forms shift atk stage +2/-2/-2 and def stage -2/+2/-2
-		# (apparentID). Mon has no form id yet; pass ctx.att_deoxys_form / ctx.def_deoxys_form = "attack"|"defense"|"speed".
-		match String(ctx.get("att_deoxys_form", "")):
+		# Red (dungeon_damage.c): Deoxys's Attack/Defense/Speed Formes shift the attack stage +2/-2/-2 and the
+		# defense stage -2/+2/-2 (apparentID)
+		match String(ctx.get("att_deoxys_form", TurnRules.deoxys_form(att))):
 			"attack": atk_stage += 2
 			"defense", "speed": atk_stage -= 2
 		atk_stage += _sky_offense_stage(att, practice, ctx)
@@ -652,7 +652,7 @@ static func calc_damage(att: Mon, def: Mon, mv: Dictionary, rng: RandomNumberGen
 		var def_stage := int(def.stages.get(split_def, 10))
 		if physical and _st(def, "charging") > 0 and def.status.get("charge_move", "") == "Skull Bash":
 			def_stage += 1
-		match String(ctx.get("def_deoxys_form", "")):
+		match String(ctx.get("def_deoxys_form", TurnRules.deoxys_form(def))):
 			"attack", "speed": def_stage -= 2
 			"defense": def_stage += 2
 		def_stage += _sky_defense_stage(def, physical)
