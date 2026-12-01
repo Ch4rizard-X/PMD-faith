@@ -161,13 +161,21 @@ const FX := {
 	"liquidation": {"n": "Liquidation", "ua": "Charge", "ppf": 3, "s": [{"fx": 22, "r": "charge", "w": "user", "at": "none", "d": 1, "b": true, "l": false}, {"fx": 451, "r": "user", "w": "user", "at": "none", "d": 1, "b": true, "l": false}, {"fx": 452, "r": "target", "w": "target", "at": "none", "d": 0, "b": true, "l": false}]},
 	"heavyslam": {"n":"Heavy Slam", "ua":"Attack", "ppf":3, "s":[{"fx":22,"r":"charge","w":"user","at":"head","d":1,"b":true,"l":false},{"fx":450,"r":"target","w":"target","at":"center","d":0,"b":true,"l":false}]},
 	"playnice": {"n":"Play Nice", "ua":"Idle", "ppf":3, "s":[{"fx":22,"r":"charge","w":"user","at":"head","d":1,"b":true,"l":false},{"fx":312,"r":"target","w":"target","at":"head","d":0,"b":true,"l":false}]},
-	"incinerate": {"n":"Incinerate", "ua":"Shoot", "ppf":6, "s":[{"fx":21,"r":"user","w":"user","at":"head","d":1,"b":true,"l":false},{"fx":79,"r":"projectile","w":"projectile","at":"head","d":1,"b":true,"l":true},{"fx":74,"r":"main","w":"target","at":"center","d":0,"b":false,"l":false},{"fx":137,"r":"spray","w":"projectile","at":"center","d":0,"b":true,"l":true}]},
+	"psyshock": {"n":"Psyshock", "ua":"Shoot", "ppf":3, "s":[{"fx":222,"r":"charge","w":"screen","at":"screen","d":-1,"b":false,"l":false},{"src":"red","fx":21,"r":"user","b":true},{"src":"red","fx":224,"r":"projectile","b":true},{"fx":515,"r":"target","w":"target","at":"center","d":0,"b":true,"l":false}]},
+	"coil": {"n":"Coil", "ua":"Rotate", "ppf":3, "s":[{"fx":126,"r":"user","w":"user","at":"none","d":0,"b":true,"l":false},{"src":"red","fx":300,"r":"user","b":true}]},
+	"lowsweep": {"n":"Low Sweep", "ua":"Swing", "ppf":3, "s":[{"fx":22,"r":"charge","w":"user","at":"center","d":1,"b":true,"l":false},{"fx":153,"r":"target","w":"target","at":"center","d":0,"b":true,"l":false}]},
+	"venoshock": {"n":"Venoshock", "ua":"Shoot", "ppf":2, "s":[{"src":"red","fx":21,"r":"user","b":true},{"src":"red","fx":350,"r":"projectile","b":true},{"fx":545,"r":"target","w":"target","at":"center","d":0,"b":true,"l":false}]},
+	"autotomize": {"n":"Autotomize", "ua":"Charge", "ppf":3, "s":[{"fx":84,"r":"user","w":"user","at":"center","d":1,"b":true,"l":false},{"src":"red","fx":80,"r":"user","b":true}]},
+	"incinerate": {"n":"Incinerate", "ua":"Shoot", "ppf":3, "s":[{"fx":21,"r":"user","w":"user","at":"head","d":1,"b":true,"l":false},{"fx":74,"r":"target","w":"target","at":"center","d":0,"b":true,"l":false}]},
+	"flameburst": {"n":"Flame Burst", "ua":"Shoot", "ppf":6, "s":[{"fx":21,"r":"user","w":"user","at":"head","d":1,"b":true,"l":false},{"fx":79,"r":"projectile","w":"projectile","at":"head","d":1,"b":true,"l":true},{"fx":74,"r":"main","w":"target","at":"center","d":0,"b":false,"l":false},{"fx":137,"r":"spray","w":"projectile","at":"center","d":0,"b":true,"l":true}]},
+	"stormthrow": {"n":"Storm Throw", "ua":"Swing", "ppf":3, "s":[{"fx":22,"r":"charge","w":"user","at":"center","d":1,"b":true,"l":false},{"src":"red","fx":127,"r":"target","b":true},{"fx":131,"r":"target","w":"target","at":"center","d":0,"b":true,"l":false}]},
+	"sludgewave": {"n":"Sludge Wave", "ua":"Rotate", "ppf":3, "s":[{"fx":531,"r":"charge","w":"screen","at":"screen","d":-1,"b":false,"l":false},{"fx":22,"r":"charge","w":"user","at":"center","d":1,"b":true,"l":false},{"src":"red","fx":242,"r":"target","b":true}]},
 	"breakingswipe": {"n": "Breaking Swipe", "ua": "Swing", "ppf": 3, "s": [{"fx": 22, "r": "charge", "w": "user", "at": "center", "d": 1, "b": true, "l": false}]},
 }
 
 ## The remake's own range for moves after Explorers of Sky that hit in a way no Red/Sky range does.
-## "splash": the foe in front and the foes next to it (dungeon.gd targets_for).
-const RANGES := {"Incinerate": "splash"}
+## "splash": the foe in front and the foes next to it, as Flame Burst does in the main games (dungeon.gd targets_for).
+const RANGES := {"Flame Burst": "splash"}
 
 static func apply(moves: Dictionary) -> void:
 	for k in RANGES:

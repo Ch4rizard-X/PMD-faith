@@ -3,6 +3,12 @@
 Patch notes for every version of the engine, newest first. Version numbers match the Android builds.
 Everything listed here is code; the game's graphics, music and data are built from your own ROMs (see [SETUP.md](SETUP.md)).
 
+## v0.8.47 (1 Dec 2026)
+
+- **Fix: Meteor Cave's stairs could stay hidden for good.** The stairs only came back when one of Deoxys's formes was beaten, but game data built before v0.8.46 lists plain Deoxys in Meteor Cave, so there was no forme to beat. Now a plain Deoxys on Meteor Cave floors 1-19 also takes the Attack, Defense or Speed Forme (a third each, as Red's list has them), as a look on the Normal Forme with the forme's stat changes, so beating it opens the stairs. With new data (a new setup), the formes are their own Pokémon as before.
+- **Flame Burst splashes, not Incinerate.** The splash range (the foe in front and the foes next to it) and the burst with its ring of embers move to Flame Burst, as in the main games, where Flame Burst's flames hit the Pokémon around its target. Incinerate goes back to its earlier range and gets a plain flame burst.
+- New move animations, built from Explorers of Sky's and Red's effects: Psyshock (psychic rings, then Zen Headbutt's hit, since it deals physical damage), Venoshock, Autotomize, Storm Throw, Sludge Wave, Coil and Low Sweep.
+
 ## v0.8.46 (1 Dec 2026)
 
 - **Fix: Meteor Cave no longer fills up with Deoxys.** Red's data gives Meteor Cave an enemy density of 255, since in Red its only Pokémon is the floor's one Deoxys, so a floor tried to place up to 255 Pokémon. Now:
@@ -18,7 +24,7 @@ Everything listed here is code; the game's graphics, music and data are built fr
   - A Deoxys on your team takes a random forme each floor in every dungeon, as in Red.
   - The formes' sprites and portraits come from PMD Sprite Collab (Chunsoft's art).
 - **New move animations** for moves made after Explorers of Sky, built from Explorers of Sky's and Red's effects (scripts/core/own_moves.gd): Hone Claws, Baby-Doll Eyes, Smack Down (Red's effects), Heavy Slam, Play Nice and Incinerate.
-- **Incinerate hits the foe in front and the foes standing next to it,** with a burst on the target and a ring of embers around it. The move's info shows the range as "Foe in front and foes next to it".
+- **Incinerate hits the foe in front and the foes standing next to it,** with a burst on the target and a ring of embers around it. The move's info shows the range as "Foe in front and foes next to it". (Moved to Flame Burst in v0.8.47.)
 
 ## v0.8.45 (1 Dec 2026)
 

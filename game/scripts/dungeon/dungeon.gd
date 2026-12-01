@@ -975,9 +975,20 @@ func _spawn_wild(p: Vector2i) -> Mon:
 		# each form (Unown Relic, Aged Chambers)
 		var forms: Array = DB.species.keys().filter(func(k): return str(k).begins_with("0201"))
 		wsp = str(forms[fs.rng.randi_range(0, forms.size() - 1)])
+	var mirage := ""
+	if wsp == "0386" and dkey == METEOR_CAVE and fixed_no == 0:
+		# Red's Meteor Cave list (floors 1-19) has only the Attack, Defense and Speed Formes, a third each. Data built
+		# before the formes were added lists plain Deoxys there: it gets a forme too, as a look on the Normal Forme
+		var forme: String = ["0386A", "0386D", "0386S"][fs.rng.randi_range(0, 2)]
+		if DB.species.has(forme):
+			wsp = forme
+		else:
+			mirage = forme
 	if not TurnRules.wild_body_fits(fs, wsp):
 		return null                                  # Red: no room left for another wild Pokémon (16 body units)
 	var m := DB.make_mon(wsp, Difficulty.wild_level(self, maxi(1, int(e[1]))), "enemy")
+	if mirage != "":
+		m.set_meta("deoxys_look", mirage)
 	if Shiny.roll(fs.rng):
 		m.set_meta("shiny", true)                    # DX: a rare shiny
 	LCFG.strengthen(m)                               # launcher: Enemy strength
@@ -2569,7 +2580,7 @@ func targets_for(m: Mon, mv: Dictionary, d: int) -> Array:
 				if r.begins_with("floor") or _same_area(m, o):
 					out.append(o)
 		"splash":
-			# the remake's Incinerate: the foe in front, then the user's foes standing next to it
+			# the remake's Flame Burst: the foe in front, then the user's foes standing next to it
 			if fs.can_attack_dir(m.pos, d, m):
 				var o := fs.mon_at(m.pos + dv)
 				if o:
