@@ -3,6 +3,11 @@
 Patch notes for every version of the engine, newest first. Version numbers match the Android builds.
 Everything listed here is code; the game's graphics, music and data are built from your own ROMs (see [SETUP.md](SETUP.md)).
 
+## v0.8.49 (2 Dec 2026)
+
+- README: links straight to the MD-Recomp exe download (MD-Recomp-0.8.45.exe; it updates itself to the newest version).
+- Blue Flare, Reshiram's signature move, gets its own animation: Sacred Fire, Will-O-Wisp's flames, then Magma Storm, a wisp burst and Flare Blitz's blast together on the target.
+
 ## v0.8.48 (2 Dec 2026)
 
 - **30 more moves made after Explorers of Sky get their own animations,** built from Explorers of Sky's and Red's effects, often mixed (scripts/core/own_moves.gd): Electro Ball, Round, Clear Smog, Stored Power, Heal Pulse, Shift Gear, Circle Throw, Retaliate, Final Gambit, Inferno, Frost Breath, Electroweb, Drill Run, Horn Leech, Heat Crash, Razor Shell, Cotton Guard, Night Daze, Leaf Tornado (the tornado and the leaves together), Psystrike (ends in a physical hit, like Psyshock), Tail Slap, Gear Grind, Searing Shot, Techno Blast, Relic Song, Secret Sword, Glaciate, Fiery Dance, Icicle Crash, and Bolt Strike, Zekrom's signature move, with a long charge-up and a big electric finale on the target.

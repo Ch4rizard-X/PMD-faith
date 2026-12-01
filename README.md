@@ -55,7 +55,7 @@ build_thor.bat, build_thor_debug.bat, set_godot_java.ps1   Windows build scripts
 
 **Mac / Linux:** set your ROM paths in `build_config.json` (copy `build_config.example.json`), run `python3 build_all.py`, then open the project in Godot 4.7.2. Git, FFmpeg and a C compiler are used when they're installed; without them the tools download over plain HTTPS, encode the music with libvorbis / LAME directly and compile the few helpers with TinyCC (see SETUP.md).
 
-**Windows, the easy way (MD-Recomp):** download `MD-Recomp.exe` from the [Releases](../../releases) page. It contains no game data: on its first start you pick your ROM files (Red Rescue Team alone, or with Explorers of Sky) and it builds the game into its own storage (about 20-60 minutes, needs internet once for the community resources). It can also use a game folder made by the setup tools. It updates itself with the script patches.
+**Windows, the easy way (MD-Recomp):** download [MD-Recomp-0.8.45.exe](https://github.com/Ch4rizard-X/PMD-faith/releases/download/v0.8.45/MD-Recomp-0.8.45.exe) (286 MB, from the [v0.8.45 release](https://github.com/Ch4rizard-X/PMD-faith/releases/tag/v0.8.45); it updates itself to the newest version). It contains no game data: on its first start you pick your ROM files (Red Rescue Team alone, or with Explorers of Sky) and it builds the game into its own storage (about 20-60 minutes, needs internet once for the community resources). It can also use a game folder made by the setup tools. It updates itself with the script patches.
 
 The step-by-step guide, with what to expect at each step and fixes for common problems, is [SETUP.md](SETUP.md).
 
