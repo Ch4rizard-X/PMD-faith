@@ -3,6 +3,10 @@
 Patch notes for every version of the engine, newest first. Version numbers match the Android builds.
 Everything listed here is code; the game's graphics, music and data are built from your own ROMs (see [SETUP.md](SETUP.md)).
 
+## v0.8.52 (2 Dec 2026)
+
+- **Fix: the Deoxys on Meteor Cave floors 1-19 can't be recruited.** As in Red, a Pokémon that is (or looks like) one of Deoxys's Attack, Defense or Speed Formes never joins; this now covers the forme look a plain Deoxys gets there with game data built before v0.8.46, which could be recruited at high levels. Its recruit rate shows as can't join. The 20F boss (Normal Forme) is unchanged.
+
 ## v0.8.51 (2 Dec 2026)
 
 - **Fix: one-hit KO moves work.** Fissure, Horn Drill, Guillotine and Sheer Cold did a weak normal hit, so the target survived and its Counter or Mirror Coat returned the damage. As in Red, they now deal 9999 damage when they hit (the accuracy roll still counts): the target faints, so nothing is reflected. They have no effect on a type that is immune to them (Normal and Fighting vs an unexposed Ghost included), Fissure misses a Levitate Pokémon, and Sturdy blocks them.

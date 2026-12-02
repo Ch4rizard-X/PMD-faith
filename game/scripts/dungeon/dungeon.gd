@@ -3047,6 +3047,8 @@ const MAX_TEAM_BODY := 6
 
 ## Chance (per 1000) that recruiter r recruits species of t if it lands the final blow (rate + Friend Bow + IQ + level).
 func recruit_rate(r: Mon, t: Mon) -> int:
+	if TurnRules.deoxys_form(t) != "":
+		return -999                                  # a Deoxys forme (or the forme look Meteor Cave gives) never joins
 	var rate := int(DB.species.get(t.sp, {}).get("recruit", 0))
 	if r == null:
 		return rate
@@ -3184,6 +3186,8 @@ func try_recruit(r: Mon, t: Mon) -> bool:
 	var rate := int(S.get("recruit", 0))
 	if rate == -999:
 		return false
+	if TurnRules.deoxys_form(t) != "":
+		return false                                 # Red (dungeon_mon_recruit.c): never a Deoxys forme (apparentID)
 	if legend_owned(t):
 		return false
 	if not Services.can_join(t.sp):              # Red and DX: only with the species' Friend Area (or a legendary's)
