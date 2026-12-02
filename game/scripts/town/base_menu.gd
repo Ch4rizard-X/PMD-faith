@@ -451,7 +451,9 @@ static func _member_action(_host, root: Control, e: Dictionary, c: String) -> vo
 		"Summary":
 			await TeamScreens.summary(root, e)
 		"Moves":
-			await TeamScreens.moves_menu(root, e, false, null, Game.team)
+			# a Friend Area Pokémon not on the team pages through itself only (with the team list it showed the
+			# leader's moves, since it isn't in that list)
+			await TeamScreens.moves_menu(root, e, false, null, Game.team if Game.team.has(e) else [e])
 		"Check IQ":
 			await TeamScreens.iq_menu(root, e)
 	Game.save_game()

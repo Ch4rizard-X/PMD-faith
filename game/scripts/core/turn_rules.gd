@@ -539,6 +539,11 @@ static func _on_status_end(m: Mon, k: String, fs: FloorState, out: Array[String]
 			m.status.erase(k + "_cd")
 		"terrified":
 			out.append("%s's fear was waved off." % n)
+		"transformed":
+			m.remove_meta("transform_sp")
+			if m.visual:
+				m.visual.set_species(MonSprite.look_of(m))
+			out.append("%s's appearance returned to normal!" % n)
 
 # ======================================================================== wild spawns
 ## Turns between wild spawn attempts (gWildSpawnIntervalFrames; Kecleon chase: 5).
@@ -564,7 +569,7 @@ const DEOXYS_FORMS := {"0386A": "attack", "0386D": "defense", "0386S": "speed"}
 static func deoxys_form(m: Mon) -> String:
 	if m == null:
 		return ""
-	return str(DEOXYS_FORMS.get(str(m.get_meta("deoxys_look", m.sp)), ""))
+	return str(DEOXYS_FORMS.get(str(m.get_meta("transform_sp", m.get_meta("deoxys_look", m.sp))), ""))
 
 ## Red's room for wild Pokémon (DUNGEON_MAX_WILD_POKEMON_BODY_SIZE = 16, sub_804550C): every wild Pokémon takes
 ## its body size (monster_data bodySize: 1, 2 or 4) out of 16 units, and SpawnWildMon fails when the new one doesn't fit.

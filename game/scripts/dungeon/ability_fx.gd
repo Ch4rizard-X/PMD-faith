@@ -775,7 +775,7 @@ static func illusion_break(d, m: Mon) -> void:
 	m.remove_meta("illusion_sp")
 	m.remove_meta("illusion_name")
 	if m.visual:
-		m.visual.set_species(m.sp)
+		m.visual.set_species(MonSprite.look_of(m))
 	d._msg("%s's Illusion wore off!" % d._nm(m))
 
 ## Anticipation (Explorers of Sky): hitting a foe with a regular attack shows whether that foe has a move that's

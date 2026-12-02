@@ -3,6 +3,15 @@
 Patch notes for every version of the engine, newest first. Version numbers match the Android builds.
 Everything listed here is code; the game's graphics, music and data are built from your own ROMs (see [SETUP.md](SETUP.md)).
 
+## v0.8.51 (2 Dec 2026)
+
+- **Fix: one-hit KO moves work.** Fissure, Horn Drill, Guillotine and Sheer Cold did a weak normal hit, so the target survived and its Counter or Mirror Coat returned the damage. As in Red, they now deal 9999 damage when they hit (the accuracy roll still counts): the target faints, so nothing is reflected. They have no effect on a type that is immune to them (Normal and Fighting vs an unexposed Ghost included), Fissure misses a Levitate Pokémon, and Sturdy blocks them.
+- **Fix: Transform works.** As in Red, the user takes the look of a random Pokémon from the floor's list for 127 turns ("appearance returned to normal" when it ends, or on the next floor). Only the look changes; its own moves, stats and type stay. The move's PP drops to 0, and it can't be used in boss rooms. Transforming into one of Deoxys's formes also gives that forme's stat changes, as in Red.
+- **Fix: a Friend Area Pokémon's Moves showed a party member's moves.** It now shows its own.
+- **Autoplay:**
+  - On Meteor Cave's hidden-stairs floors, Autoplay no longer waits in place once the floor is explored: it keeps patrolling the rooms until it finds and beats the Deoxys.
+  - Stairs mode now picks up items it has seen within 5 tiles on its way to the stairs.
+
 ## v0.8.50 (2 Dec 2026)
 
 - **Nine more move animations,** built from Explorers of Sky's and Red's effects (scripts/core/own_moves.gd): V-create, Fusion Flare and Fusion Bolt (the signature moves of Victini, Reshiram and Zekrom), Flying Press, Belch, Rototiller, Noble Roar, Parabolic Charge, and Petal Blizzard (Petal Dance's petals inside Hurricane's tornado, with Tailwind's gust).

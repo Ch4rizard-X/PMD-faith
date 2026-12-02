@@ -257,7 +257,7 @@ func build_floor() -> void:
 			else:
 				m.set_meta("deoxys_look", look)
 			if m.visual:
-				m.visual.set_species(str(m.get_meta("illusion_sp", m.get_meta("deoxys_look", m.sp))))
+				m.visual.set_species(MonSprite.look_of(m))
 	# wild Pokémon
 	for p in gen.get("enemies", []):
 		_spawn_wild(p)
@@ -757,6 +757,7 @@ func _reset_floor_status(m: Mon) -> void:
 		m.status[k] = "" if m.status[k] is String else 0
 	for k in m.stages.keys():
 		m.stages[k] = 10
+	m.remove_meta("transform_sp")                    # Transform's disguise ends with the floor
 
 func _add_sprite(m: Mon) -> void:
 	var s := MonSprite.new()
@@ -2445,7 +2446,8 @@ func _do_attack(m: Mon, move_name: String, d: int, announce := true) -> void:
 			var res: Dictionary = Combat.calc_damage(m, t, SpecialMoves.variable_power(m, t, move_name, mv), fs.rng, ctx)
 			var fixed := SpecialMoves.fixed_damage(self, m, t, move_name)
 			if fixed >= 0:
-				res = {"dmg": fixed, "physical": true}
+				# the accuracy roll still counts (Red checks the hit before the move's own action)
+				res = {"dmg": fixed, "physical": str(mv.get("c", "P")) != "S", "missed": bool(res.get("missed", false))}
 				if fixed == 0:
 					SpecialMoves.after_hit(self, m, t, move_name)
 					continue
@@ -4994,6 +4996,22 @@ var _auto_floor := -1
 ## known stairs with nothing left to do; the wind (or a job) still decides earlier.
 const AUTO_FLOOR_TURNS := 400
 
+## Autoplay: the nearest seen item within 5 tiles it can reach and pick up (free, not ignored, room in the
+## Toolbox or Poké), or (-1, -1).
+const AUTO_GRAB_RANGE := 6
+func _auto_near_item(L: Mon) -> Vector2i:
+	var near := Vector2i(-1, -1)
+	var nd := AUTO_GRAB_RANGE
+	for p in fs.items:
+		if Game.bag.size() >= Game.BAG_MAX and str(fs.items[p].get("id", "")) != "poke":
+			continue
+		if int(fs.items[p].get("price", 0)) == 0 and fs.explored[fs.idx(p)] == 1 and not _auto_ignore.has(p) and p != L.pos:
+			var di := FloorState.cheb(L.pos, p)
+			if di < nd and fs.path_dir(L, p, 400, true) >= 0:
+				nd = di
+				near = p
+	return near
+
 func _auto_floor_turns() -> int:
 	return int(fs.turn) - int(get_meta("auto_floor_t0", fs.turn)) if has_meta("auto_floor_t0") else 0
 
@@ -5080,7 +5098,11 @@ func autoplay_step() -> void:
 	# are played like Fight mode so the job isn't missed.
 	if auto_mode() == 1 and Missions.jobs_for_floor(dkey, floor_i + 1).is_empty() and not _floor_has_want() and not _floor_find_job():
 		var sgoal := Vector2i(-1, -1)
-		if fs.stairs.x >= 0 and fs.explored[fs.idx(fs.stairs)] == 1 and fs.path_dir(L, fs.stairs, 2500, true) >= 0:
+		var grab := _auto_near_item(L)                   # an item close by on the way: pick it up first
+		if grab.x >= 0:
+			sgoal = grab
+			_auto_want_stairs = false
+		elif fs.stairs.x >= 0 and fs.explored[fs.idx(fs.stairs)] == 1 and fs.path_dir(L, fs.stairs, 2500, true) >= 0:
 			sgoal = fs.stairs
 			_auto_want_stairs = true
 		else:
@@ -5153,16 +5175,7 @@ func autoplay_step() -> void:
 	# the stairs are known and nothing on this floor needs doing: grab what's close by, then go down
 	# (exploring every corner first looked like aimless wandering)
 	if stairs_known and no_task and (test_invincible or _auto_floor_turns() >= AUTO_FLOOR_TURNS):
-		var near := Vector2i(-1, -1)
-		var nd := 6
-		for p in fs.items:
-			if Game.bag.size() >= Game.BAG_MAX and str(fs.items[p].get("id", "")) != "poke":
-				continue
-			if int(fs.items[p].get("price", 0)) == 0 and fs.explored[fs.idx(p)] == 1 and not _auto_ignore.has(p) and p != L.pos:
-				var di := FloorState.cheb(L.pos, p)
-				if di < nd and fs.path_dir(L, p, 400, true) >= 0:
-					nd = di
-					near = p
+		var near := _auto_near_item(L)
 		var tgt := near if near.x >= 0 else fs.stairs
 		var ds := fs.path_dir(L, tgt, 2500, true)
 		if ds >= 0:
@@ -5195,8 +5208,10 @@ func autoplay_step() -> void:
 		goal = fs.stairs
 	if goal.x < 0:
 		goal = fs.stairs
-	# the floor is explored: patrol the rooms for foes (Exp.) until the floor's time is up, then go down
-	if goal == fs.stairs and not hurry and not test_invincible and _auto_floor_turns() < AUTO_FLOOR_TURNS:
+	# the floor is explored: patrol the rooms for foes (Exp.) until the floor's time is up, then go down.
+	# Meteor Cave's hidden stairs: keep patrolling until the floor's Deoxys is found and beaten.
+	var sealed := fs.has_meta("sealed_stairs")
+	if (goal == fs.stairs and not hurry and not test_invincible and _auto_floor_turns() < AUTO_FLOOR_TURNS) or (sealed and (goal.x < 0 or goal == fs.stairs)):
 		if _auto_patrol.x < 0 or _auto_patrol == L.pos or fs.path_dir(L, _auto_patrol, 2500, true) < 0:
 			_auto_patrol = _auto_patrol_point(L)
 		if _auto_patrol.x >= 0:

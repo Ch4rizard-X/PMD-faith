@@ -263,7 +263,28 @@ static func fixed_damage(d, m: Mon, t: Mon, nm: String) -> int:
 			return maxi(0, t.hp - 1)
 		"Echo":
 			return int(DB.species.get(t.sp, DB.species.get(t.sp.substr(0, 4), {})).get("rsize", 10))
+	var mv: Dictionary = DB.moves.get(nm, {})
+	if mv.has("ohko"):
+		# Red (FissureMoveAction / HornDrillMoveAction, also Sheer Cold and Guillotine): 9999 damage, so the target
+		# faints, unless the move's type has no effect on it; Fissure also misses a Levitate Pokémon.
+		# (Sturdy blocks it: AbilityFx.sturdy.)
+		if not ohko_can_hit(t, str(mv.get("t", "None"))) or (nm == "Fissure" and AbilityFx.has(t, "levitate")):
+			d._msg("Poor type match! It has no effect!")
+			return 0
+		return 9999
 	return -1
+
+## sub_806F4A4: a one-hit KO move works unless one of the target's types is "immune" to it on Red's chart
+## (Normal and Fighting vs an unexposed Ghost count as immune).
+static func ohko_can_hit(t: Mon, ty: String) -> bool:
+	Combat.load_data()
+	for i in 2:
+		var dt := Combat._type_at(t.types, i)
+		if (ty == "Normal" or ty == "Fighting") and dt == "Ghost" and not t.exposed:
+			return false
+		if dt != "None" and Combat._chart(ty, dt) == 0:
+			return false
+	return true
 
 ## After a damaging special move connected (Takeaway: take the held item; Two-Edge: halve the user's HP).
 static func after_hit(d, m: Mon, t: Mon, nm: String) -> void:

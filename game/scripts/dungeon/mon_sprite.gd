@@ -37,10 +37,18 @@ static func fig_point(v, local: Vector2) -> Vector2:
 	var g := float(v.vx.ground)
 	return v.position + Vector2(local.x, g - (g - local.y) * fig_k)
 
+## The species a Pokémon looks like (Red's apparentID): Transform's disguise, then Illusion, then a Deoxys forme
+## look, else its own species.
+static func look_of(m: Mon) -> String:
+	for k in ["transform_sp", "illusion_sp", "deoxys_look"]:
+		if m.has_meta(k):
+			return str(m.get_meta(k))
+	return str(m.sp)
+
 func setup(m: Mon) -> void:
 	mon = m
 	m.visual = self
-	set_species(str(m.get_meta("illusion_sp", m.get_meta("deoxys_look", m.sp))))   # Illusion: looks like another Pokémon
+	set_species(look_of(m))
 	z_index = 2
 
 func set_species(sp: String) -> void:

@@ -18,7 +18,7 @@ static func handles(nm: String) -> bool:
 		"Aromatherapy", "Refresh", "Roar", "Whirlwind", "Teleport", "Knock Off", "Trick", "Odor Sleuth",
 		"Foresight", "Helping Hand", "Perish Song", "Spikes", "Flash", "Grasswhistle", "Spider Web", "Assist",
 		"Substitute", "Conversion", "Conversion 2", "Camouflage", "Mimic", "Sketch", "Role Play", "Skill Swap",
-		"Metronome", "Sleep Talk", "Nature Power"]
+		"Metronome", "Sleep Talk", "Nature Power", "Transform"]
 
 static func _turns(d, key: String, t: Mon, fallback := 10) -> int:
 	return TurnRules.red_turns(key, d.fs.rng, t, fallback)
@@ -41,6 +41,8 @@ static func run(d, m: Mon, t: Mon, mv: Dictionary) -> bool:
 		d._msg("%s is protected by Sweet Veil!" % d._nm(t))
 		return false
 	match nm:
+		"Transform":
+			return transform(d, m, t)
 		"Counter":
 			return _put(d, m, "counter", "%s is ready to counter attacks!")
 		"Metal Burst":
@@ -308,3 +310,49 @@ static func run(d, m: Mon, t: Mon, mv: Dictionary) -> bool:
 			await d.do_attack(m, own[fs.rng.randi() % own.size()], m.facing, true)
 			return true
 	return false
+
+## Transform (TransformMoveAction / TransformStatusTarget): the Pokémon takes the look of a random Pokémon from
+## this floor's list for 127 turns (gTransformedTurnRange). Only the look changes (Red's apparentID): its own
+## moves, stats and type stay. The move's PP drops to 0. Not in floor-wide boss rooms.
+const TRANSFORM_TRIES := 64        # DUNGEON_MAX_POKEMON
+
+static func transform(d, m: Mon, t: Mon) -> bool:
+	if BossScene.is_floorwide(int(d.fixed_no)):
+		d._msg("Transform can't be used here!")
+		return false
+	var slot: Dictionary = m.move_by_name("Transform")
+	if not slot.is_empty():
+		slot.pp = 0
+	if int(t.status.get("transformed", 0)) > 0:
+		d._msg("%s is already transformed." % d._nm(t))
+		return true
+	var pool: Array = []
+	var fl: Dictionary = d.ddata.floors[d.floor_i] if d.floor_i < d.ddata.floors.size() else {}
+	for e in fl.get("pk", []):
+		var sp := str(e[0])
+		if DB.species.has(sp) and not pool.has(sp):
+			pool.append(sp)
+	var cur: String = MonSprite.look_of(t)
+	var pick := ""
+	if not pool.is_empty():
+		for i in TRANSFORM_TRIES:
+			var sp: String = pool[d.fs.rng.randi_range(0, pool.size() - 1)]
+			# sub_806AA0C: no Deoxys once one came to this floor, no Mew unless it may appear
+			if sp == cur or not DB.sprites.has(sp):
+				continue
+			if sp.substr(0, 4) == "0386" and bool(d.fs.get_meta("deoxys_spawned", false)):
+				continue
+			if sp.substr(0, 4) == "0151" and not d.mew_can_appear():
+				continue
+			pick = sp
+			break
+	if pick == "":
+		d._msg("%s's transformation failed!" % d._nm(t))
+		return true
+	var old: String = d._nm(t)
+	t.set_meta("transform_sp", pick)
+	t.status["transformed"] = _turns(d, "transformed", t, 128)     # 0x7F + 1
+	if t.visual:
+		t.visual.set_species(pick)
+	d._msg("%s transformed into\n[color=#7fe0ff]%s[/color]!" % [old, str(DB.species[pick].get("name", pick))])
+	return true
