@@ -3,6 +3,10 @@
 Patch notes for every version of the engine, newest first. Version numbers match the Android builds.
 Everything listed here is code; the game's graphics, music and data are built from your own ROMs (see [SETUP.md](SETUP.md)).
 
+## v0.8.50 (2 Dec 2026)
+
+- **Nine more move animations,** built from Explorers of Sky's and Red's effects (scripts/core/own_moves.gd): V-create, Fusion Flare and Fusion Bolt (the signature moves of Victini, Reshiram and Zekrom), Flying Press, Belch, Rototiller, Noble Roar, Parabolic Charge, and Petal Blizzard (Petal Dance's petals inside Hurricane's tornado, with Tailwind's gust).
+
 ## v0.8.49 (2 Dec 2026)
 
 - README: links straight to the MD-Recomp exe download (MD-Recomp-0.8.45.exe; it updates itself to the newest version).
