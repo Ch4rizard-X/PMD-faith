@@ -167,6 +167,7 @@ static func courses(root: Control) -> int:
 			rows.append(row)
 		var m := TeamScreens.menu("Courses  [color=#ffffff]%d[/color]" % (page + 1), rows, 14 * 8 * P)
 		m.lr = pages > 1
+		m.tap_picks = true
 		m.max_rows = PER_PAGE
 		m.sel = mini(sel, rows.size() - 1)
 		var r := await TeamScreens.run_menu(root, m, Vector2(2 * 8 * P, 2 * 8 * P))

@@ -347,6 +347,7 @@ class RedMenu extends PanelContainer:
 	var min_w := 0.0
 	var page := 0
 	var pages := 0                  # > 1: header arrows, Left/Right return left/right
+	var tap_picks := false          # with lr: a list paged by its caller (Left/Right turn the page), so a tap picks the row
 	var lr := false                 # Left/Right return left/right even on one page (option rows)
 	var allow_cancel := true
 	var remember := true            # come back to the row picked last time (ListMenu.recall)
@@ -637,7 +638,7 @@ class RedMenu extends PanelContainer:
 					sel = pi
 					if mark_touch and _any_marked():
 						_finish({"act": "select", "i": pi})       # marking mode: a tap toggles the mark
-					elif lr and pages <= 1:
+					elif lr and pages <= 1 and not tap_picks:
 						# option rows: a tap changes the value instead of closing the page; the left half of
 						# the value steps back, anything else steps forward (tap outside the window to finish)
 						var r: Control = _rows[k].get_child(4)
@@ -649,7 +650,7 @@ class RedMenu extends PanelContainer:
 		elif e is InputEventMouseMotion and _press_i >= 0 and (e.button_mask & MOUSE_BUTTON_MASK_LEFT):
 			var d: Vector2 = e.global_position - _press_pos
 			var lh := float(line_h) * get_global_transform().get_scale().y
-			if pages > 1 and absf(d.x) > 40.0 * P * get_global_transform().get_scale().x and absf(d.x) > absf(d.y) * 1.5:
+			if (pages > 1 or (lr and tap_picks)) and absf(d.x) > 40.0 * P * get_global_transform().get_scale().x and absf(d.x) > absf(d.y) * 1.5:
 				_dragged = true
 				_press_i = -1
 				_finish({"act": "right" if d.x < 0 else "left"})

@@ -21,8 +21,9 @@ const SLIDERS := {
 	"items": ["Items on floors", 50, 200, 10, 100, "%"],
 	"hunger": ["Hunger speed", 0, 200, 10, 100, "%"],
 	"traps": ["Traps per floor", 0, 200, 10, 100, "%"],
+	"houses": ["Monster Houses", 0, 300, 10, 100, "%"],
 }
-const SLIDER_ORDER := ["lv", "str", "boss", "taken", "dealt", "enemies", "exp", "recruit", "money", "items", "hunger", "traps"]
+const SLIDER_ORDER := ["lv", "str", "boss", "taken", "dealt", "enemies", "exp", "recruit", "money", "items", "hunger", "traps", "houses"]
 ## Presets: hard = Hard mode's level curve (scripts/core/difficulty.gd); the rest are slider values.
 const PRESETS := {
 	"Easy": {"hard": false, "lv": -3, "str": 80, "boss": 80, "taken": 70, "dealt": 130, "enemies": 80, "exp": 150,
@@ -329,7 +330,7 @@ static func _filter_spawns() -> void:
 					out2.append(e)
 			floors[i]["pk"] = out2
 
-## Floor generator settings scaled by the sliders (enemies, items, buried items, traps).
+## Floor generator settings scaled by the sliders (enemies, items, buried items, traps, Monster Houses).
 static func scale_props(props: Dictionary) -> void:
 	if not active():
 		return
@@ -339,6 +340,10 @@ static func scale_props(props: Dictionary) -> void:
 			continue
 		var n := int(round(v * f(pair[1])))
 		props[pair[0]] = clampi(n, 1 if pair[1] == "enemies" else 0, 255)
+	# Monster Houses: the floor's chance (Red's monsterHouseChance, a percent) scaled, at most 100%
+	var mh := int(props.get("monsterHouseChance", 0)) & 0xFF
+	if mh > 0:
+		props["monsterHouseChance"] = clampi(int(round(mh * f("houses"))), 0, 100)
 
 ## Enemy / boss strength: scales a freshly made enemy's stats (Kecleon and other Lv 90 Pokémon stay).
 static func strengthen(m, boss := false) -> void:

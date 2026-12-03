@@ -3,6 +3,11 @@
 Patch notes for every version of the engine, newest first. Version numbers match the Android builds.
 Everything listed here is code; the game's graphics, music and data are built from your own ROMs (see [SETUP.md](SETUP.md)).
 
+## v0.8.53 (3 Dec 2026)
+
+- **Fix (touch): tapping a dungeon in the Explorers of Sky list did nothing.** The list has several pages, and a tap on a paged list was read as an options row (the tap turned the page instead of choosing). A tap now enters the dungeon, and swiping left/right turns the page. Makuhita Dojo's course list had the same problem and is fixed too.
+- **Launcher: a "Monster Houses" slider** (0-300%, normal 100%) with the other difficulty sliders. It scales each floor's Monster House chance from Red's data (at most 100%); 0% means no Monster Houses.
+
 ## v0.8.52 (2 Dec 2026)
 
 - **Fix: the Deoxys on Meteor Cave floors 1-19 can't be recruited.** As in Red, a Pokémon that is (or looks like) one of Deoxys's Attack, Defense or Speed Formes never joins; this now covers the forme look a plain Deoxys gets there with game data built before v0.8.46, which could be recruited at high levels. Its recruit rate shows as can't join. The 20F boss (Normal Forme) is unchanged.

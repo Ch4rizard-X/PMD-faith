@@ -47,6 +47,7 @@ static func pick(root: Control, opts: Array, ids: Array, title := "Dungeons", ic
 		var part := rows.slice(page * PER_PAGE, mini(rows.size(), (page + 1) * PER_PAGE))
 		var m := TeamScreens.menu("%s  [color=#ffffff]%d[/color]" % [title, page + 1], part, 16 * 8 * P)
 		m.lr = pages > 1
+		m.tap_picks = true                # a tap enters the dungeon (with lr alone it turned the page: an options row)
 		m.max_rows = PER_PAGE
 		m.line_h = 10 * P
 		m.sel = mini(sel, part.size() - 1)
