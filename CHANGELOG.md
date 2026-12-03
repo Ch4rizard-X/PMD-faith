@@ -3,6 +3,10 @@
 Patch notes for every version of the engine, newest first. Version numbers match the Android builds.
 Everything listed here is code; the game's graphics, music and data are built from your own ROMs (see [SETUP.md](SETUP.md)).
 
+## v0.8.56 (4 Dec 2026)
+
+- **Fix (controller): the launcher's Difficulty page couldn't reach the right column of sliders.** Left/Right change a slider's value, so there was no way to step across. Up/Down now walk down the left column and carry on into the right one (and back up the same way).
+
 ## v0.8.55 (3 Dec 2026)
 
 - **New: same-screen 2-player.** With a second controller connected, player 2 plays the partner: after the leader's turn the game waits for player 2 ("Player 2's turn" shows at the top), who walks, attacks, picks a move or opens the menu (items, map and the rest) exactly as player 1 does, and the camera follows whoever's turn it is. Controller 1 (and the keyboard / touch screen) plays the leader, controller 2 the partner; neither can play the other's turn. Game Options > Dungeon > "2-player (2nd controller)" (on by default; it only does something with two controllers). Autoplay plays alone. Not in Red (the remake's own feature).

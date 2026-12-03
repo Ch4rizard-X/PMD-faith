@@ -827,10 +827,29 @@ func _show_difficulty() -> void:
 		g.add_child(vl)
 		_sliders[k] = [s, vl]
 		s.value_changed.connect(_slider_moved.bind(k))
+	_chain_sliders()
 	var note := _lbl("Hard level curve: wild Pokémon follow a planned curve to Lv 70 by the end of the story, and keep up with a strong team. Story Pokémon and bosses always stay in the game.", SMALL, DIM)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(note)
 	_refresh_diff()
+
+## Sliders keep left/right for their value, so a controller can't step sideways between the two
+## columns. Up/Down walk the left column, then carry on into the right one (and back).
+func _chain_sliders() -> void:
+	var left: Array = []
+	var right: Array = []
+	var i := 0
+	for k in LC.SLIDER_ORDER:
+		(left if i % 2 == 0 else right).append(_sliders[k][0])
+		i += 1
+	var chain: Array = left + right
+	var top: Control = _preset_btns[LC.PRESET_ORDER[0]]
+	for j in chain.size():
+		var s: HSlider = chain[j]
+		s.focus_neighbor_top = (chain[j - 1] as Control).get_path() if j > 0 else top.get_path()
+		s.focus_neighbor_bottom = (chain[j + 1] as Control).get_path() if j < chain.size() - 1 else s.get_path()
+		s.focus_neighbor_left = s.get_path()
+		s.focus_neighbor_right = s.get_path()
 
 func _style_slider(s: HSlider) -> void:
 	var track := StyleBoxFlat.new()
