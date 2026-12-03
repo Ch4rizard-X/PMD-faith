@@ -3,6 +3,11 @@
 Patch notes for every version of the engine, newest first. Version numbers match the Android builds.
 Everything listed here is code; the game's graphics, music and data are built from your own ROMs (see [SETUP.md](SETUP.md)).
 
+## v0.8.58 (4 Dec 2026)
+
+- **Fix: controllers did nothing on Android TV (only the TV remote worked).** The game's controller buttons were set up for the first controller only. On a PC that's your controller, but on an Android TV the remote counts as the first one, so a paired PS5 or Switch Pro controller was ignored. The buttons now work from every controller.
+- **2-player: the TV remote no longer counts as a controller.** Player 1 and player 2 are the first two controllers actually played (a stick, X / Y, a shoulder button, Start or Select), so a remote with only a D-pad, OK and Back never becomes player 2.
+
 ## v0.8.57 (4 Dec 2026)
 
 - **New option: change the partner any time** (Game Options > Dungeon > "Change partner any time", off by default). Before the ending, Red keeps the hero and the partner on the team; with this on, the partner can Stand By like anyone else, so 2-player can pick who player 2 plays. The partner waits in its Friend Area and rejoins from there. In dungeons the story rule ("if the hero or partner faints, the expedition ends") still follows the hero and the partner themselves, not whoever sits in the second slot. Not in Red (the remake's own option).

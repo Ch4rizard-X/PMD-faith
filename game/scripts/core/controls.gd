@@ -87,6 +87,7 @@ static func apply() -> void:
 		_pad_ev(m[0], m[1])
 		var ax := InputEventJoypadMotion.new()
 		ax.axis = m[2]
+		ax.device = -1                       # every controller (a new event is bound to controller 0 only)
 		ax.axis_value = m[3]
 		InputMap.action_add_event(m[0], ax)
 		InputMap.action_set_deadzone(m[0], STICK_DEADZONE)
@@ -115,6 +116,8 @@ static func _pad_ev(a: String, button: int) -> void:
 		InputMap.add_action(a)
 	var jb := InputEventJoypadButton.new()
 	jb.button_index = button
+	jb.device = -1                           # every controller: a new event only matches controller 0, and on
+	                                         # Android TV the remote often is controller 0
 	InputMap.action_add_event(a, jb)
 
 static func key_name(k: int) -> String:

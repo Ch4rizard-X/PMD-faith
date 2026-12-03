@@ -19,10 +19,30 @@ static func wanted() -> bool:
 
 static var test_pads: Array = []             # tests: pretend these controllers are connected
 
-static func pads() -> Array:
-	return test_pads if not test_pads.is_empty() else Input.get_connected_joypads()
+## Controllers that have been used like a game controller (a stick, X / Y, a shoulder button, Start or
+## Select), in the order they were first used. A TV remote also counts as a "joypad" on Android but only has
+## a D-pad, OK and Back, so it never gets in here, and player 1 is the first controller actually played.
+static var seen: Array = []
+const PAD_ONLY := [JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER,
+	JOY_BUTTON_START, JOY_BUTTON_BACK, JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK]
 
-## Two controllers connected and the option on.
+## Game (autoload) passes every input event here.
+static func note(e: InputEvent) -> void:
+	var dev := -99
+	if e is InputEventJoypadButton and e.pressed and e.button_index in PAD_ONLY:
+		dev = e.device
+	elif e is InputEventJoypadMotion and absf(e.axis_value) > 0.6:
+		dev = e.device
+	if dev != -99 and not dev in seen:
+		seen.append(dev)
+
+static func pads() -> Array:
+	if not test_pads.is_empty():
+		return test_pads
+	var on := Input.get_connected_joypads()
+	return seen.filter(func(d): return d in on)
+
+## Two controllers in use and the option on.
 static func enabled() -> bool:
 	return wanted() and pads().size() >= 2
 

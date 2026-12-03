@@ -33,6 +33,15 @@ var settings := {"music": 0.8, "sfx": 0.9, "zoom": 1.25, "zoom_v": 2, "msg_speed
 func _ready() -> void:
 	load_game()
 
+var _coop: Script = null
+
+## 2-player (core/coop.gd) tells real controllers from a TV remote by how they're used.
+func _input(e: InputEvent) -> void:
+	if e is InputEventJoypadButton or e is InputEventJoypadMotion:
+		if _coop == null:
+			_coop = load("res://scripts/core/coop.gd")
+		_coop.note(e)
+
 ## play time (Red's load screen): counts while a game is loaded
 func _process(dt: float) -> void:
 	if team.size() > 0:
