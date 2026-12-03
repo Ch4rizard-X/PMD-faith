@@ -3,6 +3,12 @@
 Patch notes for every version of the engine, newest first. Version numbers match the Android builds.
 Everything listed here is code; the game's graphics, music and data are built from your own ROMs (see [SETUP.md](SETUP.md)).
 
+## v0.8.54 (3 Dec 2026)
+
+- **Fix: Celebi wasn't on Purity Forest 99F.** Red's scene there removes Celebi only if you already have it or it can't join (CanEntityBeRecruited); that check wasn't converted, read as "can't join", so Celebi was always removed. It now checks as Red does (Celebi isn't yours yet, it may join, and the team has room). The scene's Yes/No choice was also missing from the scene data and is back, as in Red: "Allow Celebi to join the team?" Yes: Celebi joins. No: "Are you sure? You're sure you won't accept it?" (Reconsider / Refuse).
+- **Fix: Nidoran♀ and Nidoran♂ showed a missing-character box instead of ♀ / ♂.** Red's font has both symbols, but the game's font file only listed them under private codes. They're now also under the real ♀ / ♂ characters: the font tool adds them for new setups, and the game adds them to the font from older setups when it loads it.
+- **Fix: the Pokédex's "This dungeon" list showed fewer Pokémon than "By dungeon"** in Explorers of Sky dungeons made of several parts (Steam Cave, Upper Steam Cave and Steam Cave Peak are one trip). Both now list the whole trip.
+
 ## v0.8.53 (3 Dec 2026)
 
 - **Fix (touch): tapping a dungeon in the Explorers of Sky list did nothing.** The list has several pages, and a tap on a paged list was read as an options row (the tap turned the page instead of choosing). A tap now enters the dungeon, and swiping left/right turns the page. Makuhita Dojo's course list had the same problem and is fixed too.

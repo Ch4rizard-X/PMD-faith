@@ -3172,6 +3172,18 @@ func recruit_candidate(t: Mon) -> bool:
 		return fs.team().size() < DX_TEAM_MAX
 	return fs.team().size() < Services.PARTY_MAX
 
+## Red's CanEntityBeRecruited: it may join (its Friend Area, not a legendary already owned) and the team has
+## room for it (members and body size).
+func can_join_now(t: Mon) -> bool:
+	if legend_owned(t) or not Services.can_join(t.sp):
+		return false
+	if dx_recruiting():
+		return fs.team().size() < DX_TEAM_MAX
+	var body := 0
+	for m in fs.team():
+		body += maxi(1, int(DB.species.get(m.sp, {}).get("size", 1)))
+	return fs.team().size() < Services.PARTY_MAX and body + maxi(1, int(DB.species.get(t.sp, {}).get("size", 1))) <= MAX_TEAM_BODY
+
 func try_recruit(r: Mon, t: Mon) -> bool:
 	if not recruit_ok_here() or not t.recruit_ok or not recruiting_unlocked():
 		return false
@@ -3237,6 +3249,11 @@ func try_recruit(r: Mon, t: Mon) -> bool:
 			_msg("%s went away..." % cyan)
 		t.set_meta("went_away", true)                    # HandleFaint(DUNGEON_EXIT_LEFT_WITHOUT_BEING_BEFRIENDED)
 		return false
+	return await join_team(t, dx)
+
+## A Pokémon joins the team (the end of MonsterJoinSequence_Async; also Red's HandleSpecialEntityJoinSequence,
+## used by scenes such as Celebi's).
+func join_team(t: Mon, dx := dx_recruiting()) -> bool:
 	t.side = "team"
 	t.set_meta("recruited", true)
 	if dx:

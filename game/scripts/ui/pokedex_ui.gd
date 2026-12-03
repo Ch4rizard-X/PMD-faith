@@ -38,7 +38,10 @@ static func open(root: Control, dg = null) -> void:
 							list.append(k)
 				list.sort()
 			else:
-				list = Pokedex.species_in(str(dg.dkey))
+				# an Explorers of Sky trip (e.g. Steam Cave -> Upper Steam Cave -> Steam Cave Peak) counts as one
+				# dungeon, as on the By dungeon page
+				var dk := str(dg.dkey)
+				list = Pokedex.trip_species(Story.eos_chain_head(dk)) if dk.begins_with("eos_") else Pokedex.species_in(dk)
 			if list.is_empty():
 				await Dialog.say(root, "No Pokémon to show here yet.")
 				continue

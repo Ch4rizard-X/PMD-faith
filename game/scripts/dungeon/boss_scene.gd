@@ -222,6 +222,12 @@ func _cond(c: Array) -> bool:
 			return _joined
 		"others_alive":
 			return _hostile_bosses_left() > 0
+		"unknown":
+			# CanEntityBeRecruited(celebiEntity): Celebi may join now (unconverted, this always read "no", so the
+			# scene removed Celebi every time)
+			if str(c[1]).begins_with("CanEntityBeRecruited"):
+				var cm := _mon_of("BEHAVIOR_CELEBI")
+				return cm != null and dg.can_join_now(cm)
 	return false
 
 func _can_change_leader() -> bool:
@@ -554,6 +560,8 @@ func _step(st: Array, visual: bool) -> void:
 			if Dialog.auto:
 				print("  BOSS dungeon over (", cutscene, ")")
 		"floor_over":
+			if cutscene == "CUTSCENE_PURITY_FOREST":
+				await _celebi_join(visual)
 			floor_over = true
 			if Dialog.auto:
 				print("  BOSS floor over (", cutscene, " faint=", _faint_behavior, ")")
@@ -1197,3 +1205,50 @@ func _drop_in(key: String, visual: bool) -> void:
 		await dg.get_tree().process_frame
 	m.visual.bob = Vector2.ZERO
 	m.visual.queue_redraw()
+
+## CelebiJoinDialogue's choice (dungeon_cutscene_celebi.c), lost in the scene data: "Allow Celebi to join the
+## team?" Yes: it joins (HandleSpecialEntityJoinSequence). No: "Are you sure?" Reconsider asks again; Refuse:
+## Celebi leaves.
+func _celebi_join(visual: bool) -> void:
+	var c := _mon_of("BEHAVIOR_CELEBI")
+	if c == null or c.is_team() or not dg.fs.mons.has(c):
+		return
+	var auto: bool = Dialog.auto or (dg.autoplay and dg.auto_answer)
+	var state := 0
+	while state != 2:
+		if state == 0:
+			var ch := 0
+			if not auto:
+				ch = -1
+				while ch < 0:                                 # no cancelling: Red loops until Yes or No
+					ch = await Dialog.ask(dg.ui_root, _format("Allow {POKEMON_2}\nto join the team?"), ["Yes.", "No."], "", "Normal", false)
+			if visual:
+				await _wait(10)
+			if ch == 0:
+				Audio.stop_music()
+				Audio.sfx("204")                              # 0xcc: the join fanfare
+				Audio.play_music("127")                       # MUS_FRIEND_AREA_HEALING_FOREST
+				await say("gCelebiJoinDialogue_4")
+				c.side = "client"
+				c.recruit_ok = true
+				await dg.join_team(c, false)
+				Audio.play_music("127")
+				await say("gCelebiJoinDialogue_5")
+				await say("gCelebiJoinDialogue_6")
+				state = 2
+			else:
+				state = 1
+		else:
+			var ch2 := -1
+			while ch2 < 0:
+				ch2 = await Dialog.ask(dg.ui_root, _format("Are you sure?\nYou're sure you won't accept it?"), ["Reconsider.", "Refuse."], "", "Normal", false)
+			if ch2 == 0:
+				state = 0
+			else:
+				if visual:
+					await _wait(10)
+				await say("gCelebiJoinDialogue_7")
+				await say("gCelebiJoinDialogue_8")
+				dg.cs_remove(c)                               # sub_808C8E0: Celebi goes away
+				await say("gCelebiJoinDialogue_9")
+				state = 2

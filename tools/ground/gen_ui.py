@@ -209,6 +209,9 @@ def unicode_of(code, index):
     return 0xE000 + index
 
 
+GENDER_SIGNS = {0xE101: 0x2642, 0xE102: 0x2640}   # Red's ♂ / ♀ glyphs -> U+2642 / U+2640
+
+
 def gen_font():
     hdr = u32(KANJI_A + 4) - B
     cnt, ent = u32(hdr), u32(hdr + 4) - B
@@ -224,7 +227,10 @@ def gen_font():
             for x in range(12):
                 if (v >> (4 * x)) & 15:
                     pix.add((x, r))
-        glyphs.append(([unicode_of(code, i)], max(w, 0), pix))
+        cps = [unicode_of(code, i)]
+        if cps[0] in GENDER_SIGNS:
+            cps.append(GENDER_SIGNS[cps[0]])      # also under the real ♂ / ♀, so names like Nidoran♀ draw
+        glyphs.append((cps, max(w, 0), pix))
     write_ttf(common.p(OUT, "pmd_red_text.ttf"), glyphs, upm=1100, ascent=900, descent=200, base_row=9, unit=100,
               family="PMD Red Text")
     return len(glyphs)

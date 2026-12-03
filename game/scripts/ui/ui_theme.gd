@@ -29,7 +29,7 @@ static func font() -> Font:
 			# a fresh font from the raw TTF bytes: a font saved into the player's game pack (public builds) could
 			# carry a glyph cache that drew some capitals wrong on Windows (C as OE, B as C, L as U)
 			var nf := FontFile.new()
-			nf.data = f.data
+			nf.data = with_gender_signs(f.data)
 			nf.disable_embedded_bitmaps = true
 			nf.allow_system_fallback = false
 			f = nf
@@ -41,6 +41,104 @@ static func font() -> Font:
 			f.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_INTEGER_ONLY
 		_font = f
 	return _font
+
+## Red's font has ♂ and ♀, but fonts made before v0.8.54 list them only under private codes (U+E101 / U+E102),
+## so "Nidoran♀" drew Godot's missing-glyph box. This adds U+2642 / U+2640 to the font's character map (its
+## format-4 cmap, rebuilt and appended; the glyphs themselves are Red's, already in the file).
+static func with_gender_signs(data: PackedByteArray) -> PackedByteArray:
+	var u16 := func(o: int) -> int: return (data[o] << 8) | data[o + 1]
+	var u32 := func(o: int) -> int: return (data[o] << 24) | (data[o + 1] << 16) | (data[o + 2] << 8) | data[o + 3]
+	if data.size() < 12:
+		return data
+	var rec := -1
+	for i in u16.call(4):
+		var r: int = 12 + 16 * i
+		if data.slice(r, r + 4).get_string_from_ascii() == "cmap":
+			rec = r
+	if rec < 0:
+		return data
+	var t: int = u32.call(rec + 8)
+	var sub := -1
+	for k in u16.call(t + 2):
+		var so: int = t + u32.call(t + 4 + 8 * k + 4)
+		if u16.call(so) == 4:
+			sub = so
+			break
+	if sub < 0:
+		return data
+	var n: int = u16.call(sub + 6) / 2
+	var ends := sub + 14
+	var starts := ends + 2 * n + 2
+	var deltas := starts + 2 * n
+	var ranges := deltas + 2 * n
+	var cmap := {}
+	for s in n:
+		var a: int = u16.call(starts + 2 * s)
+		var e: int = u16.call(ends + 2 * s)
+		var dl: int = u16.call(deltas + 2 * s)
+		var ro: int = u16.call(ranges + 2 * s)
+		if a == 0xFFFF:
+			continue
+		for cp in range(a, e + 1):
+			if ro == 0:
+				cmap[cp] = (cp + dl) & 0xFFFF
+			else:                                         # glyph ids from the glyphIdArray
+				var ga: int = ranges + 2 * s + ro + 2 * (cp - a)
+				if ga + 1 >= data.size():
+					return data
+				var g: int = u16.call(ga)
+				if g != 0:
+					cmap[cp] = (g + dl) & 0xFFFF
+	if cmap.has(0x2640) or not (cmap.has(0xE101) and cmap.has(0xE102)):
+		return data
+	cmap[0x2642] = cmap[0xE101]
+	cmap[0x2640] = cmap[0xE102]
+	# rebuild the format-4 table (as tools/ground/ttf_writer.py _cmap4)
+	var cps: Array = cmap.keys()
+	cps.sort()
+	var segs: Array = []
+	var i := 0
+	while i < cps.size():
+		var j := i
+		while j + 1 < cps.size() and cps[j + 1] == cps[j] + 1 and cmap[cps[j + 1]] == cmap[cps[j]] + 1:
+			j += 1
+		segs.append([cps[i], cps[j], (cmap[cps[i]] - cps[i]) & 0xFFFF])
+		i = j + 1
+	segs.append([0xFFFF, 0xFFFF, 1])
+	var sn := segs.size()
+	var bl := 0
+	while (1 << (bl + 1)) <= sn:
+		bl += 1
+	var sr := 2 * (1 << bl)
+	var body := PackedByteArray()
+	for v in [2 * sn, sr, bl, 2 * sn - sr]:
+		body.append_array(_be16(v))
+	for sg in segs:
+		body.append_array(_be16(sg[1]))
+	body.append_array(_be16(0))
+	for sg in segs:
+		body.append_array(_be16(sg[0]))
+	for sg in segs:
+		body.append_array(_be16(sg[2]))
+	for sg in segs:
+		body.append_array(_be16(0))
+	var tbl := PackedByteArray()
+	# version, 2 subtables (Unicode BMP and Windows BMP, both at offset 20), then the format-4 header
+	for v in [0, 2, 0, 3, 0, 20, 3, 1, 0, 20, 4, 6 + body.size(), 0]:
+		tbl.append_array(_be16(v))
+	tbl.append_array(body)
+	var out := data.duplicate()
+	while out.size() % 4 != 0:
+		out.append(0)
+	var off := out.size()
+	out.append_array(tbl)
+	for k in 4:
+		out[rec + 8 + k] = (off >> (24 - 8 * k)) & 0xFF
+		out[rec + 12 + k] = (tbl.size() >> (24 - 8 * k)) & 0xFF
+	return out
+
+static func _be16(v: int) -> PackedByteArray:
+	return PackedByteArray([(v >> 8) & 0xFF, v & 0xFF])
 
 ## The text font allowed to scale by non-whole steps (the Message size option's Small text); the normal
 ## font only scales 1x / 2x / 3x so it stays pixel-sharp.
