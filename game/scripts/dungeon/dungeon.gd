@@ -133,6 +133,9 @@ func start(key: String, team_entries: Array) -> void:
 			m.set_meta("level_reset", true)
 		m.is_leader = i == 0
 		m.set_meta("story", i < 2)          # hero and partner: losing either ends the expedition (story rule)
+		if bool(Game.settings.get("free_partner", false)):
+			# the partner may be on standby: the rule follows the hero and partner themselves, not team slots
+			m.set_meta("story", str(team_entries[i].get("role", "")) in ["hero", "partner"])
 		team_mons.append(m)
 	if not carried_temps.is_empty():
 		# DX: the temporary members of the trip's earlier part come along into this part; if the team went

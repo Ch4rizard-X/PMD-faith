@@ -398,7 +398,10 @@ static func can_stand_by(e: Dictionary) -> bool:
 	if TeamScreens.is_leader(e):
 		return false
 	if (e == Game.partner or e == Game.hero) and Game.story.has("vars") and not GVars.quest(GVars.QUEST_CAN_CHANGE_LEADER):
-		return false
+		# remake option (Game Options > Dungeon): the partner may stand by before the ending (for 2-player)
+		# (only when its Friend Area is owned: it waits there, and is taken back by talking to it there)
+		if not (e == Game.partner and bool(Game.settings.get("free_partner", false)) and Services.has_area_for(str(e.get("sp", "")))):
+			return false
 	return true
 
 static func _can_change_leader() -> bool:

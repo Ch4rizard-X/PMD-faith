@@ -56,10 +56,20 @@ func new_game(hero_sp: String, hero_name: String, partner_sp: String, partner_na
 	unlocked = ["tiny_woods"]
 	cleared = []
 	friend_areas = []
+	_starter_areas()
 	friends = []
 	storage = {}
 	Story.sync_base_kind()      # the base looks like the hero's (Red: sBaseKindTable)
 	save_game(true)       # a new adventure replaces the old save even with Auto save off
+
+## Red (pokemon.c, creating the hero and the partner): their own Friend Areas open with them.
+func _starter_areas() -> void:
+	for e in [hero, partner]:
+		if e.is_empty():
+			continue
+		var a := Services.area_of(str(e.get("sp", "")))
+		if a != "" and not a in friend_areas:
+			friend_areas.append(a)
 
 func _entry(sp: String, nm: String, L: int) -> Dictionary:
 	return {"sp": sp, "name": nm, "level": L, "exp": DB.exp_at(sp, L), "moves": DB.default_moves(sp, L), "iq": 0, "held": "", "bonus": {}}
@@ -323,6 +333,7 @@ func load_game() -> void:
 	cleared = d.get("cleared", [])
 	friend_areas = d.get("friend_areas", [])
 	Story.normalize_friend_areas()      # one spelling per area (old saves mixed Red's enum names in)
+	_starter_areas()                    # saves from before this was done
 	friends = d.get("friends", [])
 	for e in friends:
 		e.level = int(e.level)

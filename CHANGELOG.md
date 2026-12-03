@@ -3,6 +3,11 @@
 Patch notes for every version of the engine, newest first. Version numbers match the Android builds.
 Everything listed here is code; the game's graphics, music and data are built from your own ROMs (see [SETUP.md](SETUP.md)).
 
+## v0.8.57 (4 Dec 2026)
+
+- **New option: change the partner any time** (Game Options > Dungeon > "Change partner any time", off by default). Before the ending, Red keeps the hero and the partner on the team; with this on, the partner can Stand By like anyone else, so 2-player can pick who player 2 plays. The partner waits in its Friend Area and rejoins from there. In dungeons the story rule ("if the hero or partner faints, the expedition ends") still follows the hero and the partner themselves, not whoever sits in the second slot. Not in Red (the remake's own option).
+- **Fix: the hero's and partner's Friend Areas weren't owned from the start.** In Red, creating the hero and the partner opens their own Friend Areas (pokemon.c). New games now do the same, and older saves get them when they load.
+
 ## v0.8.56 (4 Dec 2026)
 
 - **Fix (controller): the launcher's Difficulty page couldn't reach the right column of sliders.** Left/Right change a slider's value, so there was no way to step across. Up/Down now walk down the left column and carry on into the right one (and back up the same way).
