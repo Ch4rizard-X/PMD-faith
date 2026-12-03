@@ -5,6 +5,8 @@ extends Node2D
 static var test_invincible := false   # --storytest: the team can't faint
 static var test_want := ""            # --storytest: an item the story needs (autoplay fetches it)
 signal finished(result: String)        # "cleared" | "defeated" | "quit"
+signal p2_done                          # 2-player: player 2 finished the partner's turn
+const Coop := preload("res://scripts/core/coop.gd")
 
 const LCFG := preload("res://scripts/core/launcher_cfg.gd")   # the launcher's choices (Pokémon, dungeons, difficulty)
 const T := 24
@@ -39,6 +41,12 @@ var mem := {}                          # AI memory per uid
 var belly := 100.0
 var belly_max := 100
 var busy := false
+# 2-player (core/coop.gd): during player 2's turn the partner is fs.leader (menus, camera and HUD follow it);
+# _p1_leader keeps the real leader. is_leader flags don't change, so fainting still knows the real leader.
+var p2_waiting := false
+var _p2_acting := false
+var _p1_leader: Mon = null
+var _p2_label: Label = null
 var menu_open := false
 var spawn_timer := 0
 const METEOR_CAVE := "meteor_cave"
@@ -172,6 +180,9 @@ func _ensure_qol() -> void:
 func _floor_label() -> String:
 	var up: bool = ddata.get("up", false)
 	return ("%dF" % (floor_i + 1)) if up else ("B%dF" % (floor_i + 1))
+
+func _exit_tree() -> void:
+	Coop.reset()                                         # 2-player: controllers back to normal outside dungeons
 
 func build_floor() -> void:
 	busy = true
@@ -1495,6 +1506,9 @@ func leader_blocked() -> String:
 func leader_action(a: Dictionary) -> void:
 	if busy:
 		return
+	if p2_waiting:
+		await _p2_action(a)
+		return
 	var blk := leader_blocked()
 	if blk != "":
 		a = {"type": "wait"}                   # Red: no action this turn
@@ -1522,6 +1536,86 @@ func leader_action(a: Dictionary) -> void:
 	busy = false
 	if not result_sent:
 		_update_hud()
+
+# ------------------------------------------------------------------ 2-player (core/coop.gd)
+## The partner player 2 plays this turn, or null: the first other team member that can act, with 2-player on,
+## two controllers connected and no Autoplay.
+func coop_partner() -> Mon:
+	Coop.sync(get_tree())
+	if not Coop.enabled() or autoplay or Dialog.auto or test_invincible or fs == null:
+		return null
+	var real: Mon = _p1_leader if _p1_leader != null else fs.leader
+	for m in fs.team():
+		if m != real and m.hp > 0 and m.side == "team" and not m.get_meta("cs_hidden", false):
+			return m
+	return null
+
+## Player 2's turn for the partner m: it becomes the one in control (fs.leader) until player 2 has acted.
+func _p2_turn(m: Mon) -> void:
+	_p1_leader = fs.leader
+	fs.leader = m
+	Coop.set_turn(true)
+	var blk := leader_blocked()
+	if blk != "":
+		if blk.strip_edges() != "":
+			_msg(blk)
+		await execute(m, {"type": "wait"})             # asleep, frozen ...: the turn passes by itself (Red)
+	else:
+		_p2_show(true)
+		p2_waiting = true
+		busy = false
+		_update_hud()
+		await p2_done
+		p2_waiting = false
+		busy = true
+		_p2_show(false)
+	Coop.set_turn(false)
+	if _p1_leader != null:
+		fs.leader = _p1_leader
+	_p1_leader = null
+	_update_hud()
+
+## Player 2 moved, attacked or used a move: the partner does it, then the turn goes on.
+func _p2_action(a: Dictionary) -> void:
+	if _p2_acting:
+		return
+	_p2_acting = true
+	busy = true
+	var L := fs.leader
+	a = _confuse_leader(L, a)
+	var used := await execute(L, a)
+	await _await_lead_walk(a.get("type", "") == "move")
+	busy = false
+	_p2_acting = false
+	if used or result_sent:
+		p2_done.emit()
+
+## The floor or the dungeon ends during player 2's turn: give control back.
+func _p2_release() -> void:
+	if p2_waiting:
+		p2_waiting = false
+		p2_done.emit()
+	if _p1_leader != null:
+		fs.leader = _p1_leader
+		_p1_leader = null
+	_p2_show(false)
+	Coop.reset()
+
+func _p2_show(on: bool) -> void:
+	if on and _p2_label == null and ui_root:
+		_p2_label = Label.new()
+		_p2_label.text = "Player 2's turn: %s" % fs.leader.name
+		_p2_label.add_theme_font_override("font", UITheme.font())
+		_p2_label.add_theme_font_size_override("font_size", UITheme.FONT_SIZE)
+		_p2_label.add_theme_color_override("font_color", UITheme.GOLD)
+		_p2_label.add_theme_color_override("font_shadow_color", UITheme.SHADOW)
+		_p2_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_p2_label.z_index = 50
+		ui_root.add_child(_p2_label)
+		_p2_label.position = Vector2((get_viewport_rect().size.x - _p2_label.get_minimum_size().x) * 0.5, UITheme.LINE * 2)   # under the HUD line
+	elif not on and _p2_label != null:
+		_p2_label.queue_free()
+		_p2_label = null
 
 ## sub_8075BA4 for the leader: while confused, every step and attack goes in a random direction. A step
 ## that can't be taken there (wall, or a foe in the way) still uses the turn, facing that way.
@@ -1663,6 +1757,7 @@ func world_turn() -> void:
 	# Red: team members act before wild Pokémon
 	order.sort_custom(func(a, b): return int(a.is_team()) > int(b.is_team()))
 	var skipped: Array = []
+	var p2m := coop_partner()
 	for m in order:
 		if m.hp <= 0 or m.side == "client" or result_sent or not fs.mons.has(m):
 			continue
@@ -1670,6 +1765,9 @@ func world_turn() -> void:
 		for i in n:
 			if m.hp <= 0 or result_sent:
 				break
+			if m == p2m:
+				await _p2_turn(m)                   # 2-player: player 2 plays the partner
+				continue
 			var a := _decide(m)
 			if a.get("ally_skip", false):
 				skipped.append(m)
@@ -3387,6 +3485,7 @@ func _stairs_menu() -> bool:
 	return false
 
 func next_floor() -> void:
+	_p2_release()
 	floor_i += 1
 	for m in team_mons:
 		Awaken.revert(m)
@@ -3419,6 +3518,7 @@ func next_floor() -> void:
 		tm_.set_meta("arrived_turn", fs.turn)        # Stakeout
 
 func _end(res: String) -> void:
+	_p2_release()
 	if result_sent:
 		return
 	result_sent = true
@@ -3560,6 +3660,9 @@ func _show_menu(c: Control, at := Vector2(10, 30)) -> void:
 
 ## The rest of the turn after a menu command (everyone else acts).
 func _menu_turn() -> void:
+	if p2_waiting:
+		p2_done.emit()                         # 2-player: player 2's menu command was the partner's turn
+		return
 	busy = true
 	if not result_sent:
 		await world_turn()

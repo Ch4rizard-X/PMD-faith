@@ -3,6 +3,11 @@
 Patch notes for every version of the engine, newest first. Version numbers match the Android builds.
 Everything listed here is code; the game's graphics, music and data are built from your own ROMs (see [SETUP.md](SETUP.md)).
 
+## v0.8.55 (3 Dec 2026)
+
+- **New: same-screen 2-player.** With a second controller connected, player 2 plays the partner: after the leader's turn the game waits for player 2 ("Player 2's turn" shows at the top), who walks, attacks, picks a move or opens the menu (items, map and the rest) exactly as player 1 does, and the camera follows whoever's turn it is. Controller 1 (and the keyboard / touch screen) plays the leader, controller 2 the partner; neither can play the other's turn. Game Options > Dungeon > "2-player (2nd controller)" (on by default; it only does something with two controllers). Autoplay plays alone. Not in Red (the remake's own feature).
+- **Android build settings:** the APK now also includes 32-bit ARM and shows on the Android TV home screen (for TVs and boxes such as Xiaomi's), from the next APK build.
+
 ## v0.8.54 (3 Dec 2026)
 
 - **Fix: Celebi wasn't on Purity Forest 99F.** Red's scene there removes Celebi only if you already have it or it can't join (CanEntityBeRecruited); that check wasn't converted, read as "can't join", so Celebi was always removed. It now checks as Red does (Celebi isn't yours yet, it may join, and the team has room). The scene's Yes/No choice was also missing from the scene data and is back, as in Red: "Allow Celebi to join the team?" Yes: Celebi joins. No: "Are you sure? You're sure you won't accept it?" (Reconsider / Refuse).
