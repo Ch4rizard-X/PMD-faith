@@ -180,8 +180,10 @@ def main():
                 break
         if not key or key in species:
             continue
-        red_key[i] = key
         L = learn_by_name.get(norm(nm))
+        if L is None and d['friendArea'] == 'FRIEND_AREA_NONE' and d['recruitRate'] == 0 and d['types'] == ['TYPE_PSYCHIC']:
+            continue                   # Red's Munchlax: a leftover slot (no moves); it gets main-series data below
+        red_key[i] = key
         lv = [[x['level'], id2move.get(x['move'])] for x in (L['levelUpMoves'] if L else []) if id2move.get(x['move'])]
         tms = [id2move.get(x) for x in (L['HMTMMoves'] if L else []) if id2move.get(x)]
         species[key] = {'name': nm, 'types': [tyname(t) for t in d['types'] if t != 'TYPE_NONE'],

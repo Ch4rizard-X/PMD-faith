@@ -1100,6 +1100,10 @@ var _perf: Array = []
 var _perf_last := 0
 func _process(dt: float) -> void:
 	var t0 := Time.get_ticks_usec()
+	if Coop.notice != "":                    # 2-player: joined / left / swapped
+		if fs != null and not result_sent:
+			_msg(Coop.notice)
+		Coop.notice = ""
 	_stick_zoom(dt)
 	_process_main(dt)
 	if quake.on or int(quake_move.n) > 0 or quake_jitter or (terrain_view and terrain_view.position.y != 0):
@@ -1546,15 +1550,40 @@ func leader_action(a: Dictionary) -> void:
 func coop_partner() -> Mon:
 	Coop.sync(get_tree())
 	if not Coop.enabled() or autoplay or Dialog.auto or test_invincible or fs == null:
+		_coop_mark(null)
 		return null
 	var real: Mon = _p1_leader if _p1_leader != null else fs.leader
 	for m in fs.team():
 		if m != real and m.hp > 0 and m.side == "team" and not m.get_meta("cs_hidden", false):
+			_coop_mark(m)
 			return m
 	return null
 
+## Player 2's Pokémon gets the blue shadow marker (MonSprite); everyone else keeps Red's.
+func _coop_mark(p2: Mon) -> void:
+	if fs == null:
+		return
+	for m in fs.mons:
+		if m.get_meta("coop_p2", false) != (m == p2):
+			m.set_meta("coop_p2", m == p2)
+			if m.visual and is_instance_valid(m.visual):
+				m.visual.queue_redraw()
+
+## Follow mode: no foe within Coop.FOLLOW_RANGE tiles of player 2's Pokémon, so its AI keeps following the
+## leader and player 2 isn't asked for this turn.
+func _p2_follows(m: Mon) -> bool:
+	if not Coop.follow_on():
+		return false
+	for o in fs.mons:
+		if o.hp > 0 and not o.is_team() and o.side != "client" and not o.get_meta("cs_hidden", false) \
+				and FloorState.cheb(o.pos, m.pos) <= Coop.FOLLOW_RANGE:
+			return false
+	return true
+
 ## Player 2's turn for the partner m: it becomes the one in control (fs.leader) until player 2 has acted.
-func _p2_turn(m: Mon) -> void:
+## Returns false when player 2 left it unanswered for the idle time (Game Options): the AI plays it instead.
+func _p2_turn(m: Mon) -> bool:
+	var played := true
 	_p1_leader = fs.leader
 	fs.leader = m
 	Coop.set_turn(true)
@@ -1568,7 +1597,21 @@ func _p2_turn(m: Mon) -> void:
 		p2_waiting = true
 		busy = false
 		_update_hud()
-		await p2_done
+		var done := [false]
+		var on_done := func(): done[0] = true
+		p2_done.connect(on_done)
+		var idle := Coop.idle_secs() * 1000
+		var since := Time.get_ticks_msec()
+		while not done[0]:
+			await get_tree().process_frame
+			if idle > 0 and not done[0] and not _p2_acting and not menu_open \
+					and Time.get_ticks_msec() - maxi(since, Coop.p2_last_input()) > idle:
+				played = false                          # nobody answered: the partner's AI takes this turn
+				break
+			if Coop.p2_ai and not done[0] and not _p2_acting and not menu_open:
+				played = false                          # player 2 dropped out (L3 + R3)
+				break
+		p2_done.disconnect(on_done)
 		p2_waiting = false
 		busy = true
 		_p2_show(false)
@@ -1577,6 +1620,7 @@ func _p2_turn(m: Mon) -> void:
 		fs.leader = _p1_leader
 	_p1_leader = null
 	_update_hud()
+	return played
 
 ## Player 2 moved, attacked or used a move: the partner does it, then the turn goes on.
 func _p2_action(a: Dictionary) -> void:
@@ -1607,11 +1651,13 @@ func _p2_release() -> void:
 func _p2_show(on: bool) -> void:
 	if on and _p2_label == null and ui_root:
 		_p2_label = Label.new()
-		_p2_label.text = "Player 2's turn: %s" % fs.leader.name
+		_p2_label.text = "P2: %s" % fs.leader.name
 		_p2_label.add_theme_font_override("font", UITheme.font())
 		_p2_label.add_theme_font_size_override("font_size", UITheme.FONT_SIZE)
-		_p2_label.add_theme_color_override("font_color", UITheme.GOLD)
-		_p2_label.add_theme_color_override("font_shadow_color", UITheme.SHADOW)
+		_p2_label.add_theme_color_override("font_color", Color.WHITE)            # Red's own text look: white, grey shadow
+		_p2_label.add_theme_color_override("font_shadow_color", UITheme.SHADOW)  # one font pixel down-right
+		_p2_label.add_theme_constant_override("shadow_offset_x", UITheme.PX)
+		_p2_label.add_theme_constant_override("shadow_offset_y", UITheme.PX)
 		_p2_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_p2_label.z_index = 50
 		ui_root.add_child(_p2_label)
@@ -1768,9 +1814,11 @@ func world_turn() -> void:
 		for i in n:
 			if m.hp <= 0 or result_sent:
 				break
-			if m == p2m:
-				await _p2_turn(m)                   # 2-player: player 2 plays the partner
-				continue
+			if m == p2m and not Coop.p2_ai and not _p2_follows(m):    # 2-player: player 2 plays the partner (not when dropped out; follow mode: not with no foe near)
+				if await _p2_turn(m):
+					continue
+				if m.hp <= 0 or result_sent or not fs.mons.has(m):
+					break
 			var a := _decide(m)
 			if a.get("ally_skip", false):
 				skipped.append(m)

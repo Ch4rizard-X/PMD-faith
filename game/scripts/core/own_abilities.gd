@@ -18,6 +18,7 @@ const ABILITIES := {
 	"0429": ["levitate"],                       # Mismagius
 	"0433": ["levitate"],                       # Chingling
 	"0445": ["sand-veil"],                      # Garchomp
+	"0446": ["pickup", "thick-fat"],           # Munchlax (PokeAPI; Red's leftover slot had Pressure)
 	"0447": ["steadfast", "inner-focus"],       # Riolu
 	"0448": ["steadfast", "inner-focus"],       # Lucario
 	"0461": ["pressure"],                       # Weavile
@@ -275,7 +276,7 @@ const ABILITIES := {
 ## Main-series hidden abilities (PokeAPI pokemon_abilities.csv, is_hidden).
 const HIDDEN := {
 	"0408": ["sheer-force"], "0409": ["sheer-force"], "0410": ["soundproof"], "0411": ["soundproof"],
-	"0416": ["unnerve"], "0427": ["limber"], "0445": ["rough-skin"], "0447": ["prankster"], "0448": ["justified"],
+	"0416": ["unnerve"], "0427": ["limber"], "0445": ["rough-skin"], "0446": ["gluttony"], "0447": ["prankster"], "0448": ["justified"],
 	"0461": ["pickpocket"], "0465": ["regenerator"], "0468": ["super-luck"], "0475": ["justified"],
 	"0478": ["cursed-body"], "0483": ["telepathy"], "0484": ["telepathy"],
 	"0487": ["telepathy"], "0498": ["thick-fat"], "0499": ["thick-fat"], "0500": ["reckless"], "0524": ["sand-force"], "0525": ["sand-force"], "0530": ["mold-breaker"], "0531": ["klutz"], "0537": ["water-absorb"], "0541": ["overcoat"], "0547": ["chlorophyll"], "0568": ["aftermath"],

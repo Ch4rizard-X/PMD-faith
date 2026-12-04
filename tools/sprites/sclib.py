@@ -11,7 +11,8 @@ import common  # noqa: E402
 SC = common.SPRITECOLLAB
 # key suffix -> SpriteCollab subgroup name in tracker.json
 SUFFIX = {'M': 'Mega', 'MX': 'Mega_X', 'MY': 'Mega_Y', 'P': 'Primal', 'p': 'Purple',
-          'A': 'Attack', 'D': 'Defense', 'S': 'Speed'}      # Deoxys formes (0386A/D/S)
+          'A': 'Attack', 'D': 'Defense', 'S': 'Speed',      # Deoxys formes (0386A/D/S)
+          'Al': 'Alola', 'Ga': 'Galar', 'Hi': 'Hisui', 'Pa': 'Paldea'}      # regional forms (tools/data/gen_regional.py)
 _tracker = None
 
 

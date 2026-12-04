@@ -200,12 +200,12 @@ def main_series_move(pa, name):
     return o
 
 
-def build_dexmoves(pa, keys):
-    """All level-up moves of the species the prototype could express: damaging moves, and status moves with an effect."""
+def build_dexmoves(pa, keys, extra_pids=()):
+    """All level-up moves of the species the prototype could express: damaging moves, and status moves with an effect.
+    extra_pids: PokeAPI pokemon ids of forms (the regional forms) whose moves are wanted too."""
     used = set()
     lu = pa.levelup()
-    for k in keys:
-        sid = str(int(k))
+    for sid in [str(int(k)) for k in keys] + list(extra_pids):
         vg = next(str(v) for v in T.VG_PRIORITY if str(v) in lu[sid])
         used.update(n for _, _, n in lu[sid][vg])
     out = {}
@@ -281,7 +281,33 @@ def red_move_rows():
     return out
 
 
-def build_pmd(dex, dexmoves):
+def build_regional(pa, dex, supported_moves):
+    """The regional forms (T.REGIONAL) laid out like DEX entries: the form's own types, base stats, abilities and
+    level-up moves (PokeAPI), the base species' place in its line (pre / fin / lg / baby), the pre-evolution's form
+    when it has one."""
+    have = {k for k, _ in T.REGIONAL}
+    out = {}
+    for key, ident in T.REGIONAL:
+        base = key[:4]
+        if base not in dex or ident not in pa.pid_of:
+            continue
+        pid = pa.pid_of[ident]
+        B = dex[base]
+        d = {"name": T.REGIONAL_PREFIX[key[4:]] + " " + B["name"], "types": pa.type_list(pid), "b": pa.base_stats(pid),
+             "xp": int(pa.pokemon[pid]["base_experience"] or B["xp"]), "ab": _abilities(pa, pid, key) or list(B.get("ab") or []),
+             "learn": _learnset(pa, pid, supported_moves), "pid": pid,
+             # the main-series abilities as they are (the game's own_abilities.gd does the same for later Pokemon)
+             "ab_ms": [a for _, a, h in sorted(pa.abilities[pid]) if not h], "hab_ms": [a for _, a, h in sorted(pa.abilities[pid]) if h]}
+        if B.get("pre"):
+            d["pre"] = B["pre"] + key[4:] if B["pre"] + key[4:] in have else B["pre"]
+        for f in ("fin", "lg", "baby"):
+            if B.get(f):
+                d[f] = B[f]
+        out[key] = d
+    return out
+
+
+def build_pmd(dex, dexmoves, extra=None):
     """PMD Red numbers for every species and move (gen_pmd.py): Red's own from the ROM, the rest laid out the same way."""
     red = red_records(dex)
     main5 = lambda b: [b[0], b[1], b[3], b[2], b[4]]          # hp atk def spa spd spe -> PMD order hp atk spa def spd
@@ -323,6 +349,17 @@ def build_pmd(dex, dexmoves):
         s100 = [max(b1[j] + 1, round(Q100[j](m[j]))) for j in range(5)]
         same = [x for x in keys if _stage(dex, x) == st] or keys
         near = min(same, key=lambda x: (abs(bst(x) - bst(k)), x))
+        rr = -999 if st == "lg" else red[near]["rr"]
+        mon[k] = [*b1, s100, xpi(red[near]["xp"]), max(1, round(QEY(d["xp"]))), rr]
+    # the regional forms (build_regional): the same mapping, from their own base stats
+    both = {**dex, **(extra or {})}
+    for k, d in (extra or {}).items():
+        m = main5(d["b"])
+        st = _stage(both, k)
+        b1 = [max(0 if j else 10, round(QB1[j](m[j]))) for j in range(5)]
+        s100 = [max(b1[j] + 1, round(Q100[j](m[j]))) for j in range(5)]
+        same = [x for x in keys if _stage(dex, x) == st] or keys
+        near = min(same, key=lambda x: (abs(bst(x) - sum(d["b"])), x))
         rr = -999 if st == "lg" else red[near]["rr"]
         mon[k] = [*b1, s100, xpi(red[near]["xp"]), max(1, round(QEY(d["xp"]))), rr]
 
@@ -527,10 +564,11 @@ def build_all():
     if _built is None:
         pa = PA()
         keys = species_keys(pa)
-        dm = build_dexmoves(pa, keys)
+        dm = build_dexmoves(pa, keys, [pa.pid_of[i] for _, i in T.REGIONAL if i in pa.pid_of])
         dex = build_dex(pa, dm)
-        pmd = build_pmd(dex, dm)
-        _built = {"DEX": dex, "DEXMOVES": dm, "SPECIES": build_species(pa, dex), "MOVES": build_moves(dm, pmd), "PMD": pmd,
+        regional = build_regional(pa, dex, dm)
+        pmd = build_pmd(dex, dm, regional)
+        _built = {"DEX": dex, "DEXMOVES": dm, "REGIONAL": regional, "SPECIES": build_species(pa, dex), "MOVES": build_moves(dm, pmd), "PMD": pmd,
                   "EVO": build_evo(pa, dex),
                   "ITEMS": common.load_json(os.path.join(os.path.dirname(os.path.abspath(__file__)), "proto_items.json"))}
     return _built

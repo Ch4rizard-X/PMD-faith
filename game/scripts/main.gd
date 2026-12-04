@@ -2,6 +2,19 @@ extends Node
 ## Top-level flow: title -> new game (quiz or free pick) -> dungeon -> result.
 
 const RED_STARTERS := ["0001", "0004", "0007", "0025", "0052", "0054", "0066", "0104", "0133", "0152", "0155", "0158", "0252", "0255", "0258", "0300"]
+## Choosing yourself (not the quiz) also offers, after Red's 16: the starters Explorers of Sky adds (its
+## overlay 13 starter table: Vulpix, Phanpy, Turtwig, Chimchar, Piplup, Shinx, Riolu, Munchlax) and the
+## pseudo-legendary first stages and the starters' regional forms (the remake's own picks). Ones the game doesn't
+## have (Red only, or game data built before the regional forms) are left out.
+const MORE_STARTERS := ["0037", "0231", "0387", "0390", "0393", "0403", "0447", "0446",
+	"0147", "0246", "0371", "0374", "0443", "0037Al", "0052Al", "0052Ga"]     # + regional forms (tools/data/gen_regional.py)
+
+func starter_choices() -> Array:
+	var out: Array = []
+	for k in RED_STARTERS + MORE_STARTERS:
+		if DB.species.has(k) and DB.sprites.has(k) and not DB.species[k].get("learn", []).is_empty():
+			out.append(k)
+	return out
 
 var ui: CanvasLayer
 var root: Control
@@ -3782,13 +3795,13 @@ func story_choose_team() -> void:
 		hero = await quiz()
 	var took_quiz := hero != ""
 	if hero == "":
-		hero = await pick_species("Who will you be?", RED_STARTERS, "")
+		hero = await pick_species("Who will you be?", starter_choices(), "")
 	var partner := ""
 	if took_quiz:
 		await Quiz.partner_prompt(root)
 		partner = await Quiz.partner_pick(root, hero)       # Red's "Pokémon" list + portrait window
 	else:
-		partner = await pick_species("Choose your partner", RED_STARTERS, hero)
+		partner = await pick_species("Choose your partner", starter_choices(), hero)
 	var keep_story := Game.story.duplicate()
 	Game.new_game(hero, DB.species[hero].name, partner, DB.species[partner].name, "Team")
 	Game.story = keep_story

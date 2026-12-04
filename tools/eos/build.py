@@ -9,6 +9,7 @@
    gen_eos_items      items.json     + the EoS items (exclusives, TMs, boxes ...) and the remake's own
    convert_eos_dungeons dungeons.json  EoS dungeons with vanilla EoS's floors / spawn / item / trap lists
    gen_extra_spread   dungeons.json  the remaining non-Red Pokemon spread over fitting floors
+   gen_regional       species, growth, evo, moves, friend_areas, dungeons: the regional forms (the remake's own)
                                      (needs growth.json, evo.json from the data step)
    gen_megas_dx       species.json   Rescue Team DX Megas / Primals and real Mega abilities (PokeAPI)
    gen_swap_shop      swap_shop.json Croagunk's Swap Shop recipes (Explorers of Sky item descriptions)
@@ -74,6 +75,8 @@ def main():
     step('move data / learnsets', lambda: runpy.run_path(os.path.join(TOOLS, 'fx', 'build_data.py'), run_name='__main__'))
     step('move animations', lambda: runpy.run_path(os.path.join(TOOLS, 'fx', 'build_moves.py'), run_name='__main__'))
     step('assets/fx, fx.json, move_fx.json', build_game.main)
+    import gen_regional
+    step('gen_regional (regional forms)', gen_regional.main)
     import fix_move_classes
     step('move classes', fix_move_classes.main)
     print('eos build done')

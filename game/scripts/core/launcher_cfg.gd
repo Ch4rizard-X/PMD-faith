@@ -205,6 +205,8 @@ static func red_mon(sp: String) -> bool:
 		return false
 	if is_mega(sp):                                       # Megas / Primals: the Mega Evolution switch
 		return false
+	if sp.length() > 4 and sp.substr(4) in ["Al", "Ga", "Hi", "Pa"]:
+		return false                                      # regional forms: none in Red
 	var base := sp.substr(0, 4)
 	return not (base.is_valid_int() and gen_of(int(base)) > 3)
 

@@ -200,3 +200,26 @@ ICON_STANDIN = {
     'scrollofwaters': (7, 2), 'shinystone': (14, 7), 'starsweet': (20, 4), 'strawberrysweet': (20, 3), 'sweetapple': (20, 6),
     'syrupyapple': (3, 12), 'tartapple': (20, 3), 'unremarkableteacup': (23, 9), 'whippeddream': (18, 1),
 }
+
+
+# Regional forms with a SpriteCollab sprite (tracker.json subgroups Alola / Galar / Hisui / Paldea): game key ->
+# PokeAPI pokemon identifier. Key suffix: Al Alolan, Ga Galarian, Hi Hisuian, Pa Paldean (tools/sprites/sclib.py SUFFIX).
+# Red and Explorers of Sky have no regional forms; where they spawn is the remake's own choice (gen_regional.py).
+REGIONAL = [
+    ('0019Al', 'rattata-alola'), ('0020Al', 'raticate-alola'), ('0026Al', 'raichu-alola'), ('0027Al', 'sandshrew-alola'),
+    ('0028Al', 'sandslash-alola'), ('0037Al', 'vulpix-alola'), ('0038Al', 'ninetales-alola'), ('0050Al', 'diglett-alola'),
+    ('0051Al', 'dugtrio-alola'), ('0052Al', 'meowth-alola'), ('0053Al', 'persian-alola'), ('0074Al', 'geodude-alola'),
+    ('0075Al', 'graveler-alola'), ('0076Al', 'golem-alola'), ('0088Al', 'grimer-alola'), ('0089Al', 'muk-alola'),
+    ('0103Al', 'exeggutor-alola'), ('0105Al', 'marowak-alola'),
+    ('0052Ga', 'meowth-galar'), ('0077Ga', 'ponyta-galar'), ('0078Ga', 'rapidash-galar'), ('0079Ga', 'slowpoke-galar'),
+    ('0080Ga', 'slowbro-galar'), ('0083Ga', 'farfetchd-galar'), ('0110Ga', 'weezing-galar'), ('0122Ga', 'mr-mime-galar'),
+    ('0144Ga', 'articuno-galar'), ('0145Ga', 'zapdos-galar'), ('0146Ga', 'moltres-galar'), ('0199Ga', 'slowking-galar'),
+    ('0222Ga', 'corsola-galar'), ('0263Ga', 'zigzagoon-galar'), ('0264Ga', 'linoone-galar'), ('0554Ga', 'darumaka-galar'),
+    ('0555Ga', 'darmanitan-galar-standard'), ('0562Ga', 'yamask-galar'),
+    ('0058Hi', 'growlithe-hisui'), ('0059Hi', 'arcanine-hisui'), ('0100Hi', 'voltorb-hisui'), ('0101Hi', 'electrode-hisui'),
+    ('0157Hi', 'typhlosion-hisui'), ('0211Hi', 'qwilfish-hisui'), ('0215Hi', 'sneasel-hisui'), ('0503Hi', 'samurott-hisui'),
+    ('0549Hi', 'lilligant-hisui'), ('0570Hi', 'zorua-hisui'), ('0571Hi', 'zoroark-hisui'), ('0628Hi', 'braviary-hisui'),
+    ('0705Hi', 'sliggoo-hisui'), ('0706Hi', 'goodra-hisui'), ('0713Hi', 'avalugg-hisui'), ('0724Hi', 'decidueye-hisui'),
+    ('0128Pa', 'tauros-paldea-combat-breed'), ('0194Pa', 'wooper-paldea'),
+]
+REGIONAL_PREFIX = {'Al': 'Alolan', 'Ga': 'Galarian', 'Hi': 'Hisuian', 'Pa': 'Paldean'}

@@ -3,6 +3,20 @@
 Patch notes for every version of the engine, newest first. Version numbers match the Android builds.
 Everything listed here is code; the game's graphics, music and data are built from your own ROMs (see [SETUP.md](SETUP.md)).
 
+## v0.8.59 (4 Dec 2026)
+
+- **New: regional forms.** The 54 Alolan, Galarian, Hisuian and Paldean forms that SpriteCollab has a sprite for, each with its own types, base stats, abilities and level-up moves (main-series data), sprites and portraits. They spawn in dungeons that fit their type, near their normal form's level (Alolan Vulpix and Sandshrew in Frosty Forest, Hisuian Growlithe on Mt. Blaze, Galarian Corsola in Stormy Sea ...); the Galarian birds are rare. Each lives in the Friend Area whose residents fit its type. Regional lines evolve into their own forms (Alolan Vulpix + Ice Stone: Alolan Ninetales), and the evolutions the main series gives only a regional form (Perrserker, Sirfetch'd, Cursola, Obstagoon, Runerigus, Overqwil, Sneasler, Clodsire) now come from it. Not in Red or Explorers (the remake's own). New data step `tools/data/gen_regional.py`; it needs a rebuild of the game files (the "eos" and "sprites" steps; `SPRITES_ADD=1` adds just the new sprites to an existing build).
+- **More starters when you choose yourself.** After Red's 16: the starters Explorers of Sky adds (its own starter table: Vulpix, Phanpy, Turtwig, Chimchar, Piplup, Shinx, Riolu, Munchlax), the pseudo-legendary first stages (Dratini, Larvitar, Bagon, Beldum, Gible) and Alolan Vulpix, Alolan Meowth and Galarian Meowth. The personality quiz stays Red's. A hero or partner that isn't a Red starter gets the base look and speech style of the first Red starter with its type (Red's default when none has it). Their Friend Areas open with them, like the starters'.
+- **Fix: Munchlax was Red's leftover slot** (Psychic, Pressure, no moves). It now has its main-series data (Normal; Pickup / Thick Fat, Gluttony hidden), also on game data built before this.
+- **2-player:**
+  - Player 2's Pokémon has a blue marker under it (Red's team marker, recoloured).
+  - **Follow mode** (Game Options > Dungeon, on by default): while no foe is within 3 tiles, player 2's Pokémon follows the leader by itself; player 2 is asked again once one is close.
+  - **Idle hand-off** (Game Options > Dungeon: Off / 5 / 10 / 20 s, 10 by default): an unanswered player-2 turn is played by the partner's AI.
+  - **Drop in / out:** player 2 clicks L3 + R3 to leave (the AI plays) or rejoin.
+  - **Choose players** (Controls): player 1, then player 2, presses a button. Start + Select on either controller swaps them.
+  - **Player 2's own buttons** (Controls > Player 2 controller), and a **Nintendo layout** switch (A/B and X/Y swapped) for each player.
+  - The player-2 turn text reads "P2: <name>" in the game's own text style (it was gold on the yellow floors).
+
 ## v0.8.58 (4 Dec 2026)
 
 - **Fix: controllers did nothing on Android TV (only the TV remote worked).** The game's controller buttons were set up for the first controller only. On a PC that's your controller, but on an Android TV the remote counts as the first one, so a paired PS5 or Switch Pro controller was ignored. The buttons now work from every controller.

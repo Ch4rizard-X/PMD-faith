@@ -15,6 +15,7 @@ Outputs (game/):
 
 Run: python3 -I tools/sprites/build.py
 Set SPRITES_SPECIES=<path to species.json> to build against another species list (development only).
+Set SPRITES_ADD=1 to add only the species data/sprites.json doesn't have yet (keeps everything else).
 """
 import hashlib
 import json
@@ -295,9 +296,35 @@ def build_shiny(sprites):
 
 
 # ------------------------------------------------------------------ main
+def add_missing(keys):
+    """SPRITES_ADD=1: build only the species data/sprites.json doesn't have yet (the regional forms on an existing
+    build) and merge them in; the other sheets, shiny tables and markers stay as they are."""
+    path = os.path.join(common.DATA, 'sprites.json')
+    sprites = common.load_json(path)
+    todo = [k for k in keys if k not in sprites and sclib.form_path(k) and sclib.has_sheet(sclib.form_path(k))]
+    os.makedirs(SP, exist_ok=True)
+    added, errors = [], {}
+    for k in todo:
+        k, entry, rep = worker(k)
+        if entry is None:
+            errors[k] = rep
+            continue
+        sprites[k] = entry
+        added.append(k)
+    sprites = {k: sprites[k] for k in keys if k in sprites}
+    common.save_json(path, sprites)
+    shiny_path = os.path.join(common.DATA, 'shiny.json')
+    shiny = common.load_json(shiny_path) if os.path.exists(shiny_path) else {}
+    shiny.update(build_shiny({k: sprites[k] for k in added}))
+    common.save_json(shiny_path, shiny)
+    print(f'sprites: added {len(added)} ({", ".join(added)}); errors {errors}')
+
+
 def main():
     common.need(os.path.join(sclib.SC, 'tracker.json'), 'SpriteCollab checkout')
     keys = species_keys()
+    if os.environ.get('SPRITES_ADD'):
+        return add_missing(keys)
     os.makedirs(SP, exist_ok=True)
     for f in os.listdir(SP):                           # start clean (this folder is ours alone)
         os.remove(os.path.join(SP, f))

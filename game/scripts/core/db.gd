@@ -21,6 +21,7 @@ var _uid := 1
 
 func _ready() -> void:
 	species = _json("species")
+	_fix_munchlax()
 	load("res://scripts/core/own_abilities.gd").apply(species)   # vanilla Sky / main-game abilities
 	moves = _json("moves")
 	load("res://scripts/core/own_moves.gd").apply(moves)   # the remake's numbers for the moves Sky doesn't have
@@ -62,6 +63,26 @@ func use_parts(red: Dictionary) -> void:
 	_overlay_red(on)
 	if on.has("fairy"):
 		_no_fairy()                                  # last: also over the Red tables (their later moves have Fairy)
+
+## Red's Munchlax (monster 420) is a leftover slot: Psychic, Pressure, no moves, no Friend Area. Game data built
+## before the data tool skipped it got that slot, so it's replaced here by the same main-series data
+## (PokeAPI, through tools/data/proto.py) the tool now gives it, like the other Pokémon past #386.
+const MUNCHLAX := {"name": "Munchlax", "types": ["Normal"], "ab": ["pickup", "thick-fat"], "tm": [], "exp": 19, "recruit": 50,
+	"size": 1, "shadow": 1, "regen": 100, "asleep": 8, "speed": 1, "move": true, "b": [135, 85, 40, 40, 85, 5], "red": 0,
+	"learn": [[1, "Tackle"], [1, "Lick"], [4, "Defense Curl"], [12, "Covet"], [16, "Bite"], [20, "Stockpile"], [20, "Swallow"],
+		[24, "Screech"], [28, "Body Slam"], [32, "Fling"], [36, "Amnesia"], [40, "Metronome"], [44, "Flail"], [48, "Belly Drum"],
+		[52, "Last Resort"]]}
+
+func _fix_munchlax() -> void:
+	var m: Dictionary = species.get("0446", {})
+	if m.is_empty() or not (m.get("learn", []) as Array).is_empty():
+		return
+	var keep := {}
+	for k in ["rsize"]:
+		if m.has(k):
+			keep[k] = m[k]
+	species["0446"] = MUNCHLAX.duplicate(true)
+	species["0446"].merge(keep)
 
 func _overlay_red(on: Dictionary) -> void:
 	if not FileAccess.file_exists("res://data/red/species.json"):

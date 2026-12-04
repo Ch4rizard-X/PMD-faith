@@ -26,8 +26,76 @@ static var seen: Array = []
 const PAD_ONLY := [JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER,
 	JOY_BUTTON_START, JOY_BUTTON_BACK, JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK]
 
+static var last_input := {}                 # controller -> Time.get_ticks_msec() of its last button / stick use
+const IDLE_SECS := [0, 5, 10, 20]            # Game Options "2-player: AI if P2 is idle"
+const FOLLOW_RANGE := 3                      # follow mode: player 2 takes over when a foe is this close (tiles)
+
+static func idle_secs() -> int:
+	return int(IDLE_SECS[clampi(int(Game.settings.get("coop_idle", 2)), 0, IDLE_SECS.size() - 1)])
+
+static func follow_on() -> bool:
+	return bool(Game.settings.get("coop_follow", true))
+
+## When player 2's controller was last used (0 = never).
+static func p2_last_input() -> int:
+	return int(last_input.get(p2_dev(), 0))
+
+static var held := {}                       # controller -> {button: true} held now (button combos)
+static var p2_ai := false                    # player 2 dropped out (L3 + R3): the partner's AI plays
+static var notice := ""                      # a line for the dungeon to show ("P2 joined" ...)
+
+## Controls > Choose players: these two controllers are player 1 and player 2.
+static func set_players(d1: int, d2: int) -> void:
+	if not test_pads.is_empty():
+		test_pads = [d1, d2]
+	seen.erase(d1)
+	seen.erase(d2)
+	seen.push_front(d2)
+	seen.push_front(d1)
+	_rebind()
+
+## Start + Select: player 1 and player 2 swap controllers.
+static func swap_players() -> void:
+	var p := pads()
+	if p.size() < 2:
+		return
+	if not test_pads.is_empty():
+		test_pads = [p[1], p[0]] + test_pads.slice(2)
+		_rebind()
+		return
+	var i := seen.find(p[0])
+	var j := seen.find(p[1])
+	seen[i] = p[1]
+	seen[j] = p[0]
+	_rebind()
+
+static func _rebind() -> void:
+	if _bound != -2:
+		_bind_joypads(p2_dev() if p2_turn else p1_dev())
+
 ## Game (autoload) passes every input event here.
 static func note(e: InputEvent) -> void:
+	if (e is InputEventJoypadButton and e.pressed) or (e is InputEventJoypadMotion and absf(e.axis_value) > 0.4):
+		last_input[e.device] = Time.get_ticks_msec()
+	if e is InputEventJoypadButton:
+		var h: Dictionary = held.get(e.device, {})
+		if e.pressed:
+			h[e.button_index] = true
+		else:
+			h.erase(e.button_index)
+		held[e.device] = h
+	if e is InputEventJoypadButton and e.pressed and wanted():
+		var b: int = e.button_index
+		var other := {JOY_BUTTON_LEFT_STICK: JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_RIGHT_STICK: JOY_BUTTON_LEFT_STICK,
+			JOY_BUTTON_START: JOY_BUTTON_BACK, JOY_BUTTON_BACK: JOY_BUTTON_START}
+		if other.has(b) and held.get(e.device, {}).has(other[b]):
+			if b in [JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK]:
+				if enabled() and e.device == p2_dev():
+					p2_ai = not p2_ai
+					notice = "Player 2 left. The AI plays the partner." if p2_ai else "Player 2 joined!"
+			elif enabled() and e.device in pads():
+				swap_players()
+				notice = "Player 1 and player 2 swapped controllers."
 	var dev := -99
 	if e is InputEventJoypadButton and e.pressed and e.button_index in PAD_ONLY:
 		dev = e.device
@@ -59,6 +127,8 @@ static func p2_dev() -> int:
 static func set_turn(p2: bool) -> void:
 	p2_turn = p2
 	var dev := p2_dev() if p2 else p1_dev()
+	if Controls.current_player != (2 if p2 else 1):
+		Controls.apply(2 if p2 else 1)          # each player's own button layout (Controls > Player 2 controller)
 	_bind_joypads(dev)
 	if p2:
 		for act in InputMap.get_actions():
@@ -80,6 +150,8 @@ static func set_turn(p2: bool) -> void:
 static func reset() -> void:
 	p2_turn = false
 	_restore_keys()
+	if Controls.current_player != 1:
+		Controls.apply(1)
 	if _bound != -2:
 		_bind_joypads(-1)
 		_bound = -2
@@ -135,6 +207,7 @@ class Gate extends Node:
 			return
 		if e is InputEventJoypadButton or e is InputEventJoypadMotion:
 			if e.device != coop.p2_dev():
+				coop.note(e)                    # still counted (held buttons, swap combo) before it's dropped
 				get_viewport().set_input_as_handled()
 			return
 		get_viewport().set_input_as_handled()

@@ -36,15 +36,30 @@ static func starter_of(sp: String, table: Dictionary) -> String:
 		s = pre.substr(0, 4)
 	return sp.substr(0, 4)
 
+## A hero / partner that isn't one of Red's starters (the bigger choose list) borrows the base look and talk
+## style of the first Red starter sharing its main type (then its second type), in Red's base order; none
+## (Dragon, Steel ...): Red's own default, as for any species its tables don't know.
+static func like_starter(sp: String, table: Dictionary) -> String:
+	var s := starter_of(sp, table)
+	if table.has(s):
+		return s
+	var types: Array = DB.species.get(sp, DB.species.get(s, {})).get("types", [])     # its own types (a regional form's)
+	for t in types:
+		for k in BASE_KIND_OF:
+			var st: Array = DB.species.get(k, {}).get("types", [])
+			if not st.is_empty() and st[0] == t:
+				return k
+	return s
+
 static func sync_base_kind() -> void:
 	if not Game.story.has("vars") or Game.hero.is_empty():
 		return
-	var kind := int(BASE_KIND_OF.get(starter_of(hero_species(), BASE_KIND_OF), 0))
+	var kind := int(BASE_KIND_OF.get(like_starter(hero_species(), BASE_KIND_OF), 0))
 	if DebugNpc.style_override() >= 0:
 		kind = DebugNpc.style_override()          # the Debug NPC's base style, for this session
 	GVars.set_val(null, GVars.BASE_KIND, kind)
 	if not Game.partner.is_empty():
-		GVars.set_val(null, GVars.PARTNER_TALK_KIND, int(TALK_KIND_OF.get(starter_of(partner_species(), BASE_KIND_OF), 2)))
+		GVars.set_val(null, GVars.PARTNER_TALK_KIND, int(TALK_KIND_OF.get(like_starter(partner_species(), BASE_KIND_OF), 2)))
 
 static func leader_species() -> String:
 	return str(Game.team[0].sp) if Game.team.size() > 0 else hero_species()

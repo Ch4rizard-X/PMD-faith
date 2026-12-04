@@ -196,9 +196,12 @@ func _draw() -> void:
 			fp = Vector2(e[0], e[1])
 		var mpos := (fp + Vector2(0, 1) + _mark_off + Vector2(0, -2)).round()
 		var mcol := Color(1, 1, 1, fade * (1.0 if _team_mark(mon) else 0.6))
-		_mark_vx = {"tex": _mark_tex, "pos": mpos, "col": mcol}
+		var mtex := _mark_tex
+		if mon.get_meta("coop_p2", false) and _team_mark(mon):
+			mtex = p2_mark(_mark_tex)        # 2-player: player 2's Pokémon (the remake's own marker colour)
+		_mark_vx = {"tex": mtex, "pos": mpos, "col": mcol}
 		if not body_hidden:                  # the 3D view lays the marker on its floor (voxel_view._sync_figures)
-			draw_texture(_mark_tex, mpos, mcol)
+			draw_texture(mtex, mpos, mcol)
 	var src := Rect2(int(A.get("x", 0)) + f * w, int(A.y) + row * h, w, h)
 	if A.has("cols"):        # frames wrap onto further lines (sheets wider than 4096 px)
 		var cols := maxi(1, int(A.cols))
@@ -233,6 +236,28 @@ func _draw() -> void:
 			var col := Color(1.0, 1.0, 0.85, 1.0)
 			draw_line(c - Vector2(r, 0), c + Vector2(r, 0), col, 1.0)
 			draw_line(c - Vector2(0, r), c + Vector2(0, r), col, 1.0)
+
+static var _p2_marks := {}
+
+## Red's yellow team marker recoloured blue for player 2 (same shading: the yellow's red channel becomes blue).
+static func p2_mark(t: Texture2D) -> Texture2D:
+	if t == null:
+		return t
+	var k := t.get_rid().get_id()
+	if not _p2_marks.has(k):
+		var img := t.get_image()
+		if img == null:
+			return t
+		img = img.duplicate()
+		if img.is_compressed():
+			img.decompress()
+		for y in img.get_height():
+			for x in img.get_width():
+				var c := img.get_pixel(x, y)
+				if c.a > 0.0:
+					img.set_pixel(x, y, Color(0.0, c.g * 0.55, c.r, c.a))
+		_p2_marks[k] = ImageTexture.create_from_image(img)
+	return _p2_marks[k]
 
 ## Red (dungeon_mon_sprite_render.c): team members, decoys and experience-locked guests / rescue clients
 ## (IsExperienceLocked or monsterBehavior 1) all get the team-coloured shadow marker.
