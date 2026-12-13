@@ -3,6 +3,16 @@
 Patch notes for every version of the engine, newest first. Version numbers match the Android builds.
 Everything listed here is code; the game's graphics, music and data are built from your own ROMs (see [SETUP.md](SETUP.md)).
 
+## v0.8.60 (14 Dec 2026)
+
+- **Fix: some Pokémon could only be met where they can't be recruited.** The step that spreads the Pokémon past Red over the dungeons now follows the game's own recruit rule: every one also gets a floor in a dungeon where it can join (Blipbug, Grafaiai, Vullaby, Raboot, Yungoos, Cherrim and Galarian Darumaka had none), and legendaries, Ultra Beasts and Paradox Pokémon only spawn where they can be recruited. They can still appear in the challenge dungeons (Zero Isles, Destiny Tower, Purity Forest ...). Data change: needs a rebuild of the game files.
+- **Teeter Dance** (remake change): Red confuses every Pokémon on the floor, and its AI dances whenever anyone on the floor isn't confused, so floors with a dancer stayed confused. It now hits the dancer's room, and a wild Pokémon only uses it when one of your team there isn't confused yet.
+- **Fix: a boss that joins ends its Explorers of Sky boss floor** (the Regis in Aegis Cave), as beating it does; before, the floor only went on once every boss had fainted.
+- **Fix: Weavile Fig / Mime Jr. Fig from a mission reward** now become the statue outside the base, as in Red (sub_801B60C; a second one pays 1,000 Poké, and a figure whose statue stands is rerolled). Figures a mission put in the Toolbox or storage become their statues when the save loads.
+- **Fix: the Pokédex's By dungeon page** lists the Red dungeons opened through Red's rescue list (Joyous Tower, Waterfall Pond ...).
+- **Recruitment search** scrolls, 8 names at a time, as in Red (dungeon_menu_recruitment.c), instead of running off the window.
+- **Fix: the turn grid and facing arrow** stayed on screen after letting go of the turn key.
+
 ## v0.8.59 (4 Dec 2026)
 
 - **New: regional forms.** The 54 Alolan, Galarian, Hisuian and Paldean forms that SpriteCollab has a sprite for, each with its own types, base stats, abilities and level-up moves (main-series data), sprites and portraits. They spawn in dungeons that fit their type, near their normal form's level (Alolan Vulpix and Sandshrew in Frosty Forest, Hisuian Growlithe on Mt. Blaze, Galarian Corsola in Stormy Sea ...); the Galarian birds are rare. Each lives in the Friend Area whose residents fit its type. Regional lines evolve into their own forms (Alolan Vulpix + Ice Stone: Alolan Ninetales), and the evolutions the main series gives only a regional form (Perrserker, Sirfetch'd, Cursola, Obstagoon, Runerigus, Overqwil, Sneasler, Clodsire) now come from it. Not in Red or Explorers (the remake's own). New data step `tools/data/gen_regional.py`; it needs a rebuild of the game files (the "eos" and "sprites" steps; `SPRITES_ADD=1` adds just the new sprites to an existing build).

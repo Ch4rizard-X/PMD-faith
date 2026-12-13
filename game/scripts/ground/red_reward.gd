@@ -36,7 +36,7 @@ static func receive(root: Control, mode: int, key: String, qty := 1) -> void:
 	var red := int(DB.items[key].get("red_id", -1))
 	# the Weavile / Mime Jr. figurines: a statue at the base the first time, else 1,000 Poké
 	if red == 234 or red == 235:            # ITEM_WEAVILE_FIG / ITEM_MIME_JR_FIG
-		var slot := 1 if red == 234 else 0
+		var slot := fig_slot(key)
 		var ev := GVars.var_id("EVENT_B01P01")
 		if GVars.get_arr(null, ev, slot) != 0:
 			Game.money += 1000
@@ -65,6 +65,43 @@ static func receive(root: Control, mode: int, key: String, qty := 1) -> void:
 		await _say(root, S_TO_STORAGE, nm)
 	elif then == "full":
 		await _full_toolbox(root, key, n)
+
+## EVENT_B01P01's slot for a figurine (1 Weavile Fig, 0 Mime Jr. Fig), -1 for any other item.
+static func fig_slot(key: String) -> int:
+	match int(DB.items.get(key, {}).get("red_id", -1)):
+		234:
+			return 1
+		235:
+			return 0
+	return -1
+
+## Its statue already stands outside the base.
+static func fig_owned(key: String) -> bool:
+	var slot := fig_slot(key)
+	return slot >= 0 and Game.story.has("vars") and GVars.get_arr(null, GVars.var_id("EVENT_B01P01"), slot) != 0
+
+## Saves from before mission rewards went through receive(): figurines in the Toolbox or storage become their
+## statue (a second one 1,000 Poké, as Red pays).
+static func convert_figs() -> void:
+	if not Game.story.has("vars"):
+		return
+	var ev := GVars.var_id("EVENT_B01P01")
+	var place := func(key: String) -> void:
+		var slot := fig_slot(key)
+		if GVars.get_arr(null, ev, slot) != 0:
+			Game.money += 1000
+		else:
+			GVars.set_arr(null, ev, slot, 1)
+	for b in Game.bag.duplicate():
+		if fig_slot(str(b.id)) >= 0:
+			for _i in maxi(1, int(b.get("n", 1))):
+				place.call(str(b.id))
+			Game.bag.erase(b)
+	for k in Game.storage.keys():
+		if fig_slot(str(k)) >= 0:
+			for _i in int(Game.storage[k]):
+				place.call(str(k))
+			Game.storage.erase(k)
 
 static func _stacks_into_bag(key: String, n: int) -> bool:
 	if not DB.items[key].get("stack", false):

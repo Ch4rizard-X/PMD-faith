@@ -173,7 +173,15 @@ static func _pick_w(rng: RandomNumberGenerator, pairs: Array) -> Variant:
 	return pairs[-1][0]
 
 ## GetRandomItemForSet(setId = difficulty) - Red's reward item sets 1..15.
+## sub_803C37C: a Weavile / Mime Jr. Fig whose statue already stands at the base is rolled again.
 static func roll_reward_item(rng: RandomNumberGenerator, diff: int) -> String:
+	for _t in 64:
+		var it := _roll_reward_item(rng, diff)
+		if not RedReward.fig_owned(it):
+			return it
+	return "plainseed" if DB.items.has("plainseed") else ""
+
+static func _roll_reward_item(rng: RandomNumberGenerator, diff: int) -> String:
 	var sets: Dictionary = data().get("item_sets", {})
 	var s: Dictionary = sets.get(str(clampi(diff, 1, 15)), {})
 	var cat = _pick_w(rng, s.get("cats", []))
@@ -1058,6 +1066,11 @@ static func _reward_one(root: Control, j: Dictionary, rng: RandomNumberGenerator
 			await Dialog.say(root, cname + _sub(txt("reward_item"), subs), sp)
 		for id in ids:
 			if id == "":
+				continue
+			if RedReward.fig_slot(id) >= 0:
+				# mission_reward.c gives items through sub_801B60C: a Weavile / Mime Jr. Fig becomes the statue
+				# outside the base (or 1,000 Poké when it already stands there)
+				await RedReward.receive(root, 0 if id == str(r.item) else 1, id)
 				continue
 			var n := THROWN_REWARD_QTY if _thrown(id) else 1
 			var where := ""

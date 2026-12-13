@@ -65,6 +65,23 @@ def stats_total(growth, curve, species, sp, L):
     return sum(round(d[j] + (d[5][j] - d[j]) * curve[j][L - 1]) for j in range(5))
 
 
+NO_RECRUIT_EOS = {'eos_deep_concealed_ruins'}      # = Dungeon.EOS_NO_RECRUIT (game/scripts/dungeon/dungeon.gd)
+
+
+def recruitable(key, d):
+    """The game's own rule (Dungeon.can_recruit_in): a dungeon that allows recruiting; Red's no-recruit dungeons stay
+    so; Explorers of Sky's recruit too, except the ones that reset your level (Zero Isles, Destiny Tower) and Deep
+    Concealed Ruins."""
+    r = d.get('recruit', True)
+    if isinstance(r, str):
+        r = r.strip().lower() != 'false'
+    if r:
+        return True
+    if not d.get('eos'):
+        return False
+    return not d.get('level_reset') and key not in NO_RECRUIT_EOS
+
+
 def apply(data, species, sprites, growth, evo, log=print, curve=None):
     """Spread the extras through data (dungeons.json) in place; growth = growth.json['mon'], curve = growth.json['curve'].
 
@@ -76,6 +93,8 @@ def apply(data, species, sprites, growth, evo, log=print, curve=None):
       - specials (legendaries, mythicals, Ultra Beasts, Paradox Pokémon) are rare spawns on the deepest floors of
         late-game dungeons of their type, up to SPECIAL_CAP times the floor's strongest
       - the floor's own Pokémon keep at least 75% of the spawns; Kecleon is never placed
+      - recruiting: every extra has at least one floor in a dungeon where it can be recruited (recruitable()); the
+        specials only go to such dungeons
     """
     D = data['dungeons']
     curve = curve or []
@@ -91,12 +110,14 @@ def apply(data, species, sprites, growth, evo, log=print, curve=None):
     pool = [k for k, v in species.items() if len(k) == 4 and k.isdigit() and k in sprites and k != KECLEON
             and not v.get('megaBase')]
     # where each already lives (Red's own lists, the Explorers of Sky lists)
-    native_red, native_any = set(), set()
+    native_red, native_any, native_rec = set(), set(), set()
     for key, d in D.items():
         for f in d['floors']:
             for e in f['pk']:
                 if int(e[2]) > 0:
                     native_any.add(str(e[0])[:4])
+                    if recruitable(key, d):
+                        native_rec.add(str(e[0])[:4])
                     if not d.get('eos'):
                         native_red.add(str(e[0])[:4])
     extras = [k for k in pool if k not in native_red]        # everyone without a spot in Red's dungeons
@@ -141,6 +162,7 @@ def apply(data, species, sprites, growth, evo, log=print, curve=None):
             lvs = sorted(int(e[1]) for e in own)
             lv = lvs[len(lvs) // 2]
             floors.append({'key': key, 'fi': fi, 'lv': lv, 'prof': prof, 'tot': tot or 10000, 'eos': bool(dd.get('eos')),
+                           'rec': recruitable(key, dd),
                            'strong': max(st(str(e[0]), int(e[1])) for e in own), 'depth': (fi + 1) / n})
     all_lv = sorted(f['lv'] for f in floors if not f['eos'])
     def lv_at(q):
@@ -167,6 +189,9 @@ def apply(data, species, sprites, growth, evo, log=print, curve=None):
     def at(k, L):                                    # the level k spawns at on a floor of level L
         lo, hi = stage_range(k)
         return int(max(lo, min(hi, L)))
+
+    rec_of = {key: recruitable(key, dd) for key, dd in D.items()}
+    fl_rec = lambda slot_key: rec_of.get(slot_key[0], False)
 
     # ---- 4. ordinary extras: score every fitting floor
     opts = {}
@@ -243,10 +268,36 @@ def apply(data, species, sprites, growth, evo, log=print, curve=None):
             sc, f, L = max(opts[k], key=lambda x: x[0])
             slot.setdefault((f['key'], f['fi']), []).append((sc, k, 'n', L)); placed[k] += 1
 
-    # ---- 6. specials: the deepest floors (last 40%) of late-game dungeons of their type, rare
+    # ---- 5b. a home where it can be recruited: an extra whose floors are all in dungeons that don't allow recruiting
+    # (Zero Isles, Destiny Tower, Purity Forest ...) also gets the best floor of its options where recruiting works,
+    # or, with none, the recruitable floor that fits it best by the same rules (type, level band, strength)
+    homes = 0
+    for k in order:
+        if k in native_rec:
+            continue
+        mine = [key for key, lst in slot.items() for x in lst if x[1] == k]
+        if any(fl_rec(key) for key in mine):
+            continue
+        cand = [(sc, f, L) for sc, f, L in opts[k] if f['rec']]
+        if not cand:
+            lo, hi = stage_range(k)
+            ok = [f for f in floors if f['rec'] and lo - 3 <= f['lv'] <= hi and st(k, at(k, f['lv'])) <= STRONG_CAP * f['strong']]
+            if not ok:
+                ok = sorted([f for f in floors if f['rec']], key=lambda f: st(k, at(k, f['lv'])) / f['strong'])[:12]
+            cand = [((1.5 if direct(k, f) else 0.0) + fit(k, f) - abs(f['lv'] - at(k, f['lv'])) / 50.0, f, at(k, f['lv']))
+                    for f in ok]
+        if cand:
+            sc, f, L = max(cand, key=lambda x: (len(slot.get((x[1]['key'], x[1]['fi']), [])) < MAX_PER_FLOOR, x[0]))
+            slot.setdefault((f['key'], f['fi']), []).append((sc, k, 'n', L)); placed[k] += 1
+            homes += 1
+    log('recruitable homes added', homes)
+
+    # ---- 6. specials: the deepest floors (last 40%) of late-game dungeons of their type, rare -- only where they can
+    # be recruited
     by_dungeon = {}
     for f in floors:
-        by_dungeon.setdefault(f['key'], []).append(f)
+        if f['rec']:
+            by_dungeon.setdefault(f['key'], []).append(f)
     fit_ = fit
     sp_floor, sp_dungeon = {}, {}
     for k in sorted([k for k in extras if is_special(k)], key=lambda k: -pw[k]):
@@ -269,7 +320,7 @@ def apply(data, species, sprites, growth, evo, log=print, curve=None):
         red = sorted([c for c in cands if not D[c[4]].get('eos')], key=lambda c: c[:4], reverse=True)
         eos = sorted([c for c in cands if D[c[4]].get('eos')], key=lambda c: c[:4], reverse=True)
         if not red:                                              # nothing deep enough fits: the strongest Red floors
-            red_f = sorted([f for f in floors if not f['eos']], key=lambda f: -f['strong'])[:3]
+            red_f = sorted([f for f in floors if not f['eos'] and f['rec']], key=lambda f: -f['strong'])[:3]
             red = [(False, False, 0, 0, red_f[0]['key'], red_f)] if red_f else []
         got = 0
         for gi, group in enumerate([red, eos] if eos else [red, red]):    # one Red dungeon (always) and one more

@@ -215,7 +215,8 @@ const FX := {
 
 ## The remake's own range for moves after Explorers of Sky that hit in a way no Red/Sky range does.
 ## "splash": the foe in front and the foes next to it, as Flame Burst does in the main games (dungeon.gd targets_for).
-const RANGES := {"Flame Burst": "splash"}
+## Teeter Dance: Red confuses everyone on the floor; the remake only the room the dancer is in (user excepted).
+const RANGES := {"Flame Burst": "splash", "Teeter Dance": "room_all"}
 
 static func apply(moves: Dictionary) -> void:
 	for k in RANGES:

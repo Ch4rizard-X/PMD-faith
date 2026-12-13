@@ -978,6 +978,30 @@ static func _name_input(root: Control, title: String, cur: String, maxlen: int) 
 ## IsRescueDungeonAvailable (+ dungeons where a taken Job List job waits). Red (sub_8097384): only an accepted
 ## story job (RESCUE_SCENARIO_JOB_LIST) opens the dungeon; one that is merely posted on the board doesn't (going
 ## in without accepting it left the job on the board, and accepting it later restarted that side story).
+## Red's dungeons the team can go to or has been to (the rescue list _dungeon_list reads: a job open there, a taken
+## job, or conquered), as dungeon keys. The Pokédex's By dungeon page lists these with Game.unlocked: Red opens
+## Joyous Tower, Waterfall Pond and the like there, not in Game.unlocked.
+static func red_open_keys() -> Array:
+	var out: Array = []
+	if not Game.story.has("vars"):
+		return out
+	for r in 46:
+		var sd := GData.rescue_to_script(r)
+		if sd < 0:
+			continue
+		var key := DB.dungeon_key(int(GData.dungeon_info(sd).dungeon))
+		if key == "" or key in out:
+			continue
+		var open := GVars.rescue_job(r) or GVars.rescue_conquered(r)
+		if not open:
+			for j in Game.jobs:
+				if str(j.get("dungeon", "")) == key and str(j.get("state", "")) == "taken":
+					open = true
+					break
+		if open:
+			out.append(key)
+	return out
+
 static func rescue_available(r: int) -> bool:
 	var sd := GData.rescue_to_script(r)
 	if sd < 0 or int(GData.dungeon_info(sd).map1) == -1:

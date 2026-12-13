@@ -47,7 +47,7 @@ SPAWNS = {
     '0122Ga': ('mt_freeze', 1, 15, 18, 0), '0144Ga': ('solar_cave', 20, 20, 35, 1),
     '0145Ga': ('northern_range', 20, 25, 40, 1), '0146Ga': ('murky_cave', 15, 19, 36, 1),
     '0222Ga': ('stormy_sea', 10, 30, 25, 0), '0263Ga': ('howling_forest', 1, 8, 8, 0),
-    '0264Ga': ('howling_forest', 9, 15, 20, 0), '0554Ga': ('snow_path', 1, 4, 12, 0),
+    '0264Ga': ('howling_forest', 9, 15, 20, 0), '0554Ga': ('frosty_forest', 1, 6, 12, 0),
     '0555Ga': ('eos_icicle_forest', 1, 10, 35, 0), '0562Ga': ('buried_relic', 10, 30, 25, 0),
     '0058Hi': ('mt_blaze', 1, 12, 12, 0), '0059Hi': ('magma_cavern', 10, 23, 30, 0),
     '0100Hi': ('eos_far_amp_plains', 1, 9, 18, 0), '0101Hi': ('eos_amp_plains', 1, 10, 25, 0),
@@ -225,10 +225,13 @@ def main():
     for d in DG.values():
         for f in d.get('floors', []):
             f['pk'] = [e for e in f['pk'] if not is_regional(str(e[0]))]
+    import gen_extra_spread
     placed = 0
     for key, (dk, f0, f1, lv, rare) in SPAWNS.items():
         if key not in species or dk not in DG:
             continue
+        if not gen_extra_spread.recruitable(dk, DG[dk]):
+            print(f'  warning: {key} placed in {dk}, where it can\'t be recruited')
         fl = DG[dk]['floors']
         for i in range(max(1, f0) - 1, min(f1, len(fl))):
             pk = fl[i]['pk']

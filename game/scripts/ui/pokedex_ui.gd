@@ -57,7 +57,8 @@ static func open(root: Control, dg = null) -> void:
 			2:
 				list = Pokedex.species_list().filter(func(k): return Pokedex.is_recruited(k))
 			3:
-				var dks: Array = Pokedex.dungeon_keys().filter(func(k): return k in Game.unlocked and not str(k).begins_with("eos_"))
+				var red_open: Array = Story.red_open_keys()      # Red opens some dungeons through its rescue list
+				var dks: Array = Pokedex.dungeon_keys().filter(func(k): return (k in Game.unlocked or k in red_open) and not str(k).begins_with("eos_"))
 				# the Explorers of Sky dungeons open by their own rules (Story.eos_unlocked), one entry a trip
 				var eos_open: Array = Story.eos_unlocked()
 				for k in Pokedex.dungeon_keys():

@@ -1162,11 +1162,13 @@ func _process_main(dt: float) -> void:
 	var dg_now := _diag_held()
 	if dg_now and not _diag_was:
 		_arrow_t0 = Time.get_ticks_msec()
-	if dg_now or _diag_was or _rotate or _turn_held():
+	var rot_now := _rotate or _turn_held()
+	if dg_now or _diag_was or rot_now or _rot_was:
 		arrow_layer.queue_redraw()
-		if _rotate or _turn_held():
-			obj_layer.queue_redraw()
+		if rot_now or _rot_was:
+			obj_layer.queue_redraw()             # also once after letting go, so the grid and arrow go away
 	_diag_was = dg_now
+	_rot_was = rot_now
 	if busy or menu_open or result_sent:
 		_blk_t = 0.0
 		return
@@ -1373,6 +1375,7 @@ const TRAP_ICON := {"trip": 0, "mud": 1, "sticky": 2, "grimy": 3, "summon": 4, "
 	"chestnut": 16, "wonder": 17, "pokemon": 18, "spiked": 19}
 var _arrow_t0 := 0
 var _diag_was := false
+var _rot_was := false
 
 func _diag_held() -> bool:
 	return Input.is_action_pressed("act_diag") or Input.is_action_pressed("gp_r")
@@ -3063,6 +3066,15 @@ func faint(t: Mon, killer: Mon) -> void:
 			if boss:
 				await boss.on_faint(t, true)
 			await _give_ko_exp(exp_team, t)
+			if not eos_arena.is_empty() and t.get_meta("eos_boss", false):
+				# an Explorers of Sky boss that joined (the Regis in Aegis Cave ...) counts as beaten: the floor ends
+				# once no boss is left, as it does when the last one faints
+				t.remove_meta("eos_boss")
+				var left := fs.mons.filter(func(m): return m.get_meta("eos_boss", false) and m.hp > 0 and not m.is_team())
+				if left.is_empty() and not eos_arena.get("_done", false):
+					eos_arena["_done"] = true
+					await get_tree().create_timer(0.6 if not Dialog.auto else 0.05).timeout
+					await next_floor()
 			return
 	if not t.is_team() and TurnRules.deoxys_form(t) != "" and fs.has_meta("sealed_stairs"):
 		fs.stairs = fs.get_meta("sealed_stairs")                 # Red: deoxysDefeat
@@ -4883,9 +4895,24 @@ func _recruitment_search() -> void:
 		for f in Game.friends:
 			if str(f.get("sp", "")) == sp:
 				got = true
-		lines.append(("[color=#7fe0ff]%s[/color]" if got else "%s") % DB.species[sp].name)
-	var parts: Array = ["Potential recruits\n", "  " + ("\n  ".join(lines) if lines.size() > 0 else "None")]
-	await TeamScreens.run_page(ui_root, TeamScreens.page("Recruitment search", parts, 320))
+		lines.append({"text": str(DB.species[sp].name), "color": Color("#7fe0ff") if got else UITheme.INK})
+	if lines.is_empty():
+		await TeamScreens.run_page(ui_root, TeamScreens.page("Recruitment search", ["Potential recruits\n", "  None"], 320))
+		return
+	# dungeon_menu_recruitment.c: 8 names at a time, scrolling with arrows when there are more
+	var m := TeamScreens.menu("Potential recruits", lines, 300)
+	m.max_rows = 8
+	m.remember = false
+	while true:
+		var r: Dictionary = await TeamScreens.run_menu(ui_root, m, Vector2(TeamScreens.WIN_X, TeamScreens.WIN_Y))
+		if str(r.get("act", "")) != "pick":
+			return
+		var keep := int(r.get("i", 0))
+		m = TeamScreens.menu("Potential recruits", lines, 300)    # picking a name does nothing: the list stays
+		m.max_rows = 8
+		m.remember = false
+		m.sel = keep
+		m.top = clampi(keep - 7, 0, maxi(0, lines.size() - 8))
 
 ## Red's Hints (gHintsNames / gHintsDescriptions), with the controls rewritten for this game's keys.
 const HINTS := [

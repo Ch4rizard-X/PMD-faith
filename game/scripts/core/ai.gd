@@ -1742,7 +1742,7 @@ const RED_AI_MOVES := {
 	"Stomp": [0, 75, 1],
 	"Blast Burn": [32, 75, 1],
 	"Flash": [0, 75, 0],
-	"Teeter Dance": [98, 75, 0],
+	"Teeter Dance": [48, 75, 0],      # remake: Red's 98 (floor, anyone) -> 0x30: the room, only for a foe that isn't confused yet
 	"Crush Claw": [0, 75, 1],
 	"Blaze Kick": [0, 75, 1],
 	"Present": [128, 75, 1],

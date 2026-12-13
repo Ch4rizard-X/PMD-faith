@@ -355,6 +355,7 @@ func load_game() -> void:
 	story = d.get("story", {})
 	if story.has("vars"):
 		GVars.load_b64(str(story.vars))
+	RedReward.convert_figs()            # figurines a mission reward put in the Toolbox: their base statues
 	settings.merge(d.get("settings", {}), true)
 	if int(settings.get("zoom_v", 0)) < 2:     # v0.1 saved the old, too-close zoom
 		settings.zoom = 1.25
