@@ -8,12 +8,17 @@ extends RefCounted
 ##   Pokedex.locations(sp)        # [{dkey, floors: [1, 2, ...], lv_min, lv_max}] from data/dungeons.json floors[].pk
 ##   Pokedex.recommended_level(dkey) / level_range(dkey)
 ##
-## Species keys are Red's 4-digit keys; forms ("0006MX") count as their base species.
+## Species keys are Red's 4-digit keys; forms ("0006MX") count as their base species, except the regional forms
+## ("0037Al" Alolan Vulpix ...): they are species of their own here, listed right after their normal form.
 
 static var _loc: Dictionary = {}           # sp -> Array of location dicts
 static var _species: Array = []
 
+const REGIONAL := ["Al", "Ga", "Hi", "Pa"]   # tools/data/gen_regional.py
+
 static func base(sp: String) -> String:
+	if sp.length() > 4 and sp.substr(4) in REGIONAL:
+		return sp
 	return sp.substr(0, 4)
 
 static func seen_dict() -> Dictionary:
@@ -66,7 +71,7 @@ static func is_seen(sp: String) -> bool:
 static func species_list() -> Array:
 	if _species.is_empty():
 		for k in DB.species:
-			if str(k).length() == 4 and (load("res://scripts/core/launcher_cfg.gd").mon_on(str(k)) or is_recruited(str(k))):
+			if base(str(k)) == str(k) and (load("res://scripts/core/launcher_cfg.gd").mon_on(str(k)) or is_recruited(str(k))):
 				_species.append(str(k))
 		_species.sort()
 	return _species

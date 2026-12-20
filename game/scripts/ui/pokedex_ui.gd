@@ -32,8 +32,8 @@ static func open(root: Control, dg = null) -> void:
 		if f < extra.size():
 			if f == 0:
 				for m in dg.fs.mons:
-					if m.hp > 0 and not m.is_team() and DB.species.has(str(m.sp).substr(0, 4)) and Pokedex.is_seen(str(m.sp).substr(0, 4)):
-						var k := str(m.sp).substr(0, 4)
+					if m.hp > 0 and not m.is_team() and DB.species.has(Pokedex.base(str(m.sp))) and Pokedex.is_seen(Pokedex.base(str(m.sp))):
+						var k := Pokedex.base(str(m.sp))
 						if not k in list:
 							list.append(k)
 				list.sort()

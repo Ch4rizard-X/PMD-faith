@@ -211,7 +211,7 @@ static func red_mon(sp: String) -> bool:
 	return not (base.is_valid_int() and gen_of(int(base)) > 3)
 
 static func is_mega(sp: String) -> bool:
-	return sp.length() > 4 and sp[4] in ["M", "P"]
+	return sp.length() > 4 and sp.substr(4) in ["M", "MX", "MY", "P"]     # not "Pa" (Paldean forms)
 
 ## Red's rules instead of the remake's (the Game page's Remake rules part): these options take Red's value.
 const RED_RULES := {"qol_statusfade": false, "qol_recruit": 0, "qol_partner_ai": 0}

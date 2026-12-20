@@ -3,6 +3,11 @@
 Patch notes for every version of the engine, newest first. Version numbers match the Android builds.
 Everything listed here is code; the game's graphics, music and data are built from your own ROMs (see [SETUP.md](SETUP.md)).
 
+## v0.8.61 (20 Dec 2026)
+
+- **Pokédex: regional forms are their own entries**, right after their normal form (Vulpix, Alolan Vulpix, Ninetales ...), with their own sightings, recruit count and where they appear. Before, they counted as their normal species, like Mega forms. Regional forms seen before this update show as unseen until met again; recruited ones count at once.
+- **Fix: Paldean Tauros and Paldean Wooper counted as Primal forms** (any form starting with "P"), so they were left out when Mega Evolution was switched off.
+
 ## v0.8.60 (14 Dec 2026)
 
 - **Fix: some Pokémon could only be met where they can't be recruited.** The step that spreads the Pokémon past Red over the dungeons now follows the game's own recruit rule: every one also gets a floor in a dungeon where it can join (Blipbug, Grafaiai, Vullaby, Raboot, Yungoos, Cherrim and Galarian Darumaka had none), and legendaries, Ultra Beasts and Paradox Pokémon only spawn where they can be recruited. They can still appear in the challenge dungeons (Zero Isles, Destiny Tower, Purity Forest ...). Data change: needs a rebuild of the game files.
