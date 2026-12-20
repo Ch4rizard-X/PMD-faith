@@ -12,6 +12,7 @@ Everything listed here is code; the game's graphics, music and data are built fr
 - **Fix: the Pokédex's By dungeon page** lists the Red dungeons opened through Red's rescue list (Joyous Tower, Waterfall Pond ...).
 - **Recruitment search** scrolls, 8 names at a time, as in Red (dungeon_menu_recruitment.c), instead of running off the window.
 - **Fix: the turn grid and facing arrow** stayed on screen after letting go of the turn key.
+- **README:** v0.8.60 download links for the Windows exe and the Android APK, and the regional forms, extra starters and 2-player.
 
 ## v0.8.59 (4 Dec 2026)
 

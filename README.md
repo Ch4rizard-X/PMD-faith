@@ -12,8 +12,8 @@ The game logic is ported from the community decompilation of the original game, 
 
 | | Original | This engine |
 |---|---|---|
-| Species | 386 | 981 + 57 Mega/Primal forms |
-| Moves | 430 | 737 |
+| Species | 386 | 981 + 57 Mega/Primal forms + 54 regional forms |
+| Moves | 430 | 751 |
 | Abilities | 76 | 257 (with hidden abilities) |
 | IQ skills | 23 | 62 |
 | Items | 240 | 1,428 (908 exclusive items) |
@@ -34,10 +34,13 @@ Added or changed, among them:
 - **Wonder Mail:** byte-compatible with the original codes, plus an in-game code maker.
 - **Second screen** (AYN Thor and other dual-screen devices, or a second window on PC), *Explorers of Sky*-style: the dungeon map, team and log; in town the team, location and jobs; item, job and dungeon info (what lives in a dungeon, in the Pokédex colours) and Friend Area residents while you browse.
 - **3D view (optional):** the dungeons as voxel dioramas built from their own tiles, with rounded voxel Pokémon, swaying grass, glowing lava, water and torch-lit dark floors; 14 shader packs and custom ones ([SHADERPACKS.md](SHADERPACKS.md)).
-- **Every Pokémon has a home:** each one lives in at least one dungeon, at a level and strength that fit the floor and in a place that suits its type; legendaries are rare finds deep in late-game dungeons.
+- **Every Pokémon has a home:** each one lives in at least one dungeon where it can be recruited, at a level and strength that fit the floor and in a place that suits its type; legendaries are rare finds deep in late-game dungeons.
+- **Regional forms:** the Alolan, Galarian, Hisuian and Paldean forms (54) with their own types, stats, abilities, moves, sprites and portraits, spawning in dungeons that fit their type; regional lines evolve into their own forms.
+- **More starters:** choosing your hero and partner yourself also offers the starters *Explorers of Sky* adds, the pseudo-legendary first stages and Alolan Vulpix, Alolan and Galarian Meowth (the personality quiz stays Red's).
 - **Launcher (MD-Recomp):** before you press Play, pick Red's or the added version of each part of the game (Game page), which Pokémon are in (Red's 386 plus any you add, by generation or one by one) and which Explorers of Sky dungeons, and set the difficulty with presets and sliders. The ROMs page rebuilds the game from other ROMs (for example adding Explorers of Sky to a Red-only setup). On Windows and Android.
 - **Auto update:** script patches (a few hundred KB) download from this repository's Releases page and apply on the next start; nothing built from the ROMs is ever in a patch. Can be switched off.
-- **Platforms:** Android and Windows, touch controls, controller support with rebinding.
+- **2-player (same screen):** with a second controller, player 2 plays the partner: follow mode until foes are near, the AI takes over when player 2 is idle or drops out (L3 + R3), choose and swap players, and each player's own button layout (with a Nintendo A/B layout).
+- **Platforms:** Android (phones and Android TV) and Windows, touch controls, controller support with rebinding.
 
 ## Layout
 
@@ -55,7 +58,9 @@ build_thor.bat, build_thor_debug.bat, set_godot_java.ps1   Windows build scripts
 
 **Mac / Linux:** set your ROM paths in `build_config.json` (copy `build_config.example.json`), run `python3 build_all.py`, then open the project in Godot 4.7.2. Git, FFmpeg and a C compiler are used when they're installed; without them the tools download over plain HTTPS, encode the music with libvorbis / LAME directly and compile the few helpers with TinyCC (see SETUP.md).
 
-**Windows, the easy way (MD-Recomp):** download [MD-Recomp-0.8.45.exe](https://github.com/Ch4rizard-X/PMD-faith/releases/download/v0.8.45/MD-Recomp-0.8.45.exe) (286 MB, from the [v0.8.45 release](https://github.com/Ch4rizard-X/PMD-faith/releases/tag/v0.8.45); it updates itself to the newest version). It contains no game data: on its first start you pick your ROM files (Red Rescue Team alone, or with Explorers of Sky) and it builds the game into its own storage (about 20-60 minutes, needs internet once for the community resources). It can also use a game folder made by the setup tools. It updates itself with the script patches.
+**Windows, the easy way (MD-Recomp):** download [MD-Recomp.exe](https://github.com/Ch4rizard-X/PMD-faith/releases/download/v0.8.60/MD-Recomp.exe) (283 MB, from the [v0.8.60 release](https://github.com/Ch4rizard-X/PMD-faith/releases/tag/v0.8.60); it updates itself to the newest version). It contains no game data: on its first start you pick your ROM files (Red Rescue Team alone, or with Explorers of Sky) and it builds the game into its own storage (about 20-60 minutes, needs internet once for the community resources). It can also use a game folder made by the setup tools. It updates itself with the script patches.
+
+**Android, the easy way:** [MD-Recomp.apk](https://github.com/Ch4rizard-X/PMD-faith/releases/download/v0.8.60/MD-Recomp.apk) (129 MB, same release) works the same way on the phone itself. Building the game from the ROMs needs a 64-bit (arm64) device.
 
 The step-by-step guide, with what to expect at each step and fixes for common problems, is [SETUP.md](SETUP.md).
 
